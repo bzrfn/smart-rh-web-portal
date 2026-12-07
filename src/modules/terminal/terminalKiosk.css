@@ -1,0 +1,110 @@
+/* Active terminal: one instruction, one QR and one countdown. */
+.terminal-experience.terminal-kiosk {
+  min-height: 100dvh;
+  padding: max(18px, env(safe-area-inset-top, 0px)) clamp(18px, 4vw, 64px) max(18px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--terminal-bg, #f2f7fb);
+  color: var(--terminal-text);
+}
+
+.terminal-kiosk-header {
+  width: min(1440px, 100%);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 56px;
+}
+
+.terminal-kiosk-brand { display: flex; align-items: center; gap: 12px; }
+.terminal-kiosk-logo {
+  display: grid; place-items: center;
+  width: 44px; height: 44px; border-radius: 13px;
+  background: #0f67b1; color: white; font-size: 0.95rem; font-weight: 900;
+}
+.terminal-kiosk-brand h1 { margin: 0; font-size: 1.2rem; letter-spacing: -0.03em; }
+.terminal-kiosk-brand p { margin: 2px 0 0; color: var(--terminal-text-soft); font-size: 0.79rem; }
+.terminal-kiosk-actions { display: flex; align-items: center; gap: 8px; }
+.terminal-kiosk-clock { display: grid; gap: 2px; text-align: right; margin-right: 16px; font-variant-numeric: tabular-nums; }
+.terminal-kiosk-clock time { font-size: 1.05rem; font-weight: 750; }
+.terminal-kiosk-clock span { font-size: 0.76rem; color: var(--terminal-text-soft); }
+.terminal-kiosk-action, .terminal-kiosk-options > summary {
+  min-height: 44px; min-width: 44px; border: 1px solid var(--terminal-border);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 9px 12px; border-radius: 12px; cursor: pointer;
+  background: var(--terminal-surface); color: var(--terminal-text);
+  font: inherit; font-size: 0.82rem; font-weight: 650;
+}
+.terminal-kiosk-action svg { width: 20px; height: 20px; }
+.terminal-kiosk-action:focus-visible, .terminal-kiosk-options > summary:focus-visible,
+.terminal-kiosk-options button:focus-visible { outline: 3px solid #0f9bd7; outline-offset: 3px; }
+.terminal-kiosk-options { position: relative; }
+.terminal-kiosk-options > summary { list-style: none; }
+.terminal-kiosk-options > summary::-webkit-details-marker { display: none; }
+.terminal-kiosk-options-panel {
+  position: absolute; z-index: 10; right: 0; top: calc(100% + 10px);
+  width: min(310px, calc(100vw - 36px)); max-height: calc(100dvh - 100px); overflow-y: auto;
+  padding: 18px; display: grid; gap: 12px;
+  background: var(--terminal-surface); border: 1px solid var(--terminal-border);
+  border-radius: 18px; box-shadow: 0 20px 60px rgba(15, 23, 42, 0.18);
+}
+.terminal-kiosk-options-panel dl { margin: 0; font-size: 0.82rem; }
+.terminal-kiosk-options-panel dt { color: var(--terminal-text-soft); margin-top: 8px; }
+.terminal-kiosk-options-panel dd { margin: 2px 0 0; overflow-wrap: anywhere; font-weight: 650; }
+.terminal-kiosk-options-panel button { width: 100%; }
+.terminal-kiosk-options-panel small { color: var(--terminal-text-soft); line-height: 1.4; }
+.terminal-kiosk-content {
+  flex: 1; width: min(1120px, 100%); margin: 0 auto; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(16px, 2.2vh, 24px); padding: clamp(22px, 3.5vh, 40px) 20px;
+  border: 1px solid var(--terminal-border); border-radius: 28px;
+  background: var(--terminal-surface); box-shadow: 0 12px 40px rgba(15, 70, 110, 0.04);
+}
+.terminal-kiosk-heading { text-align: center; }
+.terminal-kiosk-ready { color: #15803d; font-size: 0.8rem; font-weight: 700; display: inline-flex; gap: 7px; align-items: center; }
+.terminal-kiosk-heading h2 { margin: 12px 0 8px; font-size: clamp(1.55rem, 2.6vw, 2.6rem); line-height: 1.12; letter-spacing: -0.045em; }
+.terminal-kiosk-heading p { margin: 0; color: var(--terminal-text-soft); font-size: clamp(0.9rem, 1.2vw, 1rem); line-height: 1.5; }
+.terminal-kiosk-code-space { display: grid; place-items: center; width: 100%; }
+.terminal-kiosk-code-frame {
+  width: min(46dvh, 400px, 74vw); aspect-ratio: 1;
+  display: grid; place-items: center; padding: 18px;
+  border-radius: 22px; border: 1px solid #dce6ef; background: #fff;
+}
+.terminal-kiosk-code-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.terminal-kiosk-placeholder { color: #526078; font-size: 0.95rem; text-align: center; }
+.terminal-kiosk-countdown { width: min(400px, 100%); display: grid; gap: 10px; }
+.terminal-kiosk-countdown-copy { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.terminal-kiosk-countdown-copy span { color: var(--terminal-text-soft); font-size: 0.9rem; }
+.terminal-kiosk-countdown-copy output { font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.terminal-kiosk-progress { height: 6px; border-radius: 999px; overflow: hidden; background: rgba(100, 116, 139, 0.16); }
+.terminal-kiosk-progress > span {
+  display: block; height: 100%; width: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, #0f67b1, #21b9b2);
+  transform: scaleX(0); transform-origin: left; will-change: transform;
+}
+.terminal-kiosk .terminal-message { flex: 0 0 auto; width: min(1120px, 100%); margin: 0 auto; }
+.terminal-theme-dark .terminal-kiosk-ready { color: #69dfb0; }
+.terminal-theme-dark .terminal-kiosk-code-frame { border-color: #fff; }
+.terminal-kiosk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (min-width: 761px) and (min-height: 620px) {
+  .terminal-experience.terminal-kiosk { height: 100dvh; }
+}
+@media (max-width: 760px) {
+  .terminal-experience.terminal-kiosk { padding: 14px; gap: 14px; }
+  .terminal-kiosk-header { flex-wrap: wrap; gap: 12px; }
+  .terminal-kiosk-actions { margin-left: auto; }
+  .terminal-kiosk-clock { display: none; }
+  .terminal-kiosk-brand p { font-size: 0.73rem; }
+  .terminal-kiosk-brand h1 { font-size: 1.05rem; }
+  .terminal-kiosk-content { padding: 26px 16px; border-radius: 22px; gap: 24px; }
+  .terminal-kiosk-code-frame { width: min(70vw, 360px); padding: 14px; }
+}
+@media (max-height: 620px) and (min-width: 761px) {
+  .terminal-kiosk-content { gap: 12px; padding: 16px; }
+  .terminal-kiosk-code-frame { width: min(42dvh, 300px); padding: 12px; }
+  .terminal-kiosk-heading h2 { margin-top: 6px; }
+}

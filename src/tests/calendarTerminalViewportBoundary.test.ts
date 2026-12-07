@@ -4,7 +4,7 @@ import fs from 'node:fs';
 describe('SMART RH calendar and QR viewport boundary', () => {
   const styles = fs.readFileSync('src/app/styles.css', 'utf8');
   const terminalStyles = fs.readFileSync(
-    'src/modules/terminal/terminalExperience.css',
+    'src/modules/terminal/terminalKiosk.css',
     'utf8'
   );
   const terminal = fs.readFileSync(
@@ -51,17 +51,11 @@ describe('SMART RH calendar and QR viewport boundary', () => {
   });
 
   test('active QR terminal is constrained to the visible viewport', () => {
-    expect(terminal).toContain("'terminal-experience-active'");
-    expect(terminalStyles).toContain('.terminal-experience-active');
-    expect(terminalStyles).toContain('height: 100dvh !important;');
-    expect(terminalStyles).toContain(
-      'grid-template-rows: auto auto minmax(0, 1fr) auto !important;'
-    );
-    expect(terminalStyles).toContain(
-      '.terminal-experience-active:fullscreen .terminal-active-layout'
-    );
-    expect(terminalStyles).toContain(
-      'padding-top: max(22px, env(safe-area-inset-top, 0px)) !important;'
-    );
+    expect(terminal).toContain("'terminal-kiosk'");
+    expect(terminalStyles).toContain('.terminal-experience.terminal-kiosk');
+    expect(terminalStyles).toContain('height: 100dvh;');
+    expect(terminalStyles).toContain('min-height: 0;');
+    expect(terminalStyles).toContain('env(safe-area-inset-top, 0px)');
+    expect(terminalStyles).toContain('@media (max-width: 760px)');
   });
 });

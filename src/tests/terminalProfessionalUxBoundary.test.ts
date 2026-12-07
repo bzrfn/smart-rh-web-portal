@@ -186,7 +186,7 @@ describe(
         expect(
           terminal
         ).toContain(
-          'Vigencia del QR'
+          'TerminalQrCode'
         );
 
         expect(

@@ -1,5 +1,6 @@
 // @ts-ignore -- Jest corre en Node; el tsconfig Web no declara tipos Node.
 import fs from 'node:fs';
+import { QR_CYCLE_MS, qrTimeRemaining } from '../modules/terminal/TerminalQrCode';
 
 
 describe(
@@ -29,51 +30,12 @@ describe(
         'utf8'
       );
 
-    const normalizedTerminal =
-      terminal.replace(
-        /\s+/g,
-        ' '
-      );
-
-    test(
-      'QR usa ciclo máximo de 20 segundos',
-      () => {
-        expect(
-          normalizedTerminal
-        ).toContain(
-          'const QR_CYCLE_MS = 20_000;'
-        );
-
-        expect(
-          normalizedTerminal
-        ).toContain(
-          'Date.now() + QR_CYCLE_MS'
-        );
-      }
-    );
-
-    test(
-      'QR ya no renueva cinco segundos antes',
-      () => {
-        expect(
-          normalizedTerminal
-        ).toContain(
-          'Math.max( 0, qrExpiresAt - Date.now()'
-        );
-
-        expect(
-          normalizedTerminal
-        ).not.toContain(
-          'qrExpiresAt - Date.now() - 5000'
-        );
-
-        expect(
-          terminal
-        ).toContain(
-          'Ciclo de 20 segundos · cambia al llegar a 00:00'
-        );
-      }
-    );
+    test('QR respeta el máximo de 20 segundos y no amplía la vigencia del servidor', () => {
+      expect(QR_CYCLE_MS).toBe(20_000);
+      expect(qrTimeRemaining(21_000, 0)).toBe(20_000);
+      expect(qrTimeRemaining(7_000, 0)).toBe(7_000);
+      expect(qrTimeRemaining(0, 1)).toBe(0);
+    });
 
     test(
       'selector tiene modo claro y oscuro',
