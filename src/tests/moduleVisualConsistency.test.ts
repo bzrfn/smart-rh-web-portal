@@ -42,9 +42,12 @@ describe('SMART RH module visual consistency', () => {
     );
   });
 
-  test('QR exposes a visible 20-second progress indicator', () => {
-    expect(terminal).toContain('const QR_CYCLE_MS =\n  20_000;');
-    expect(terminal).toContain('terminal-qr-progress');
-    expect(terminal).toContain('exactamente 20 segundos');
+  test('QR exposes a visible bounded countdown with a smooth progress indicator', () => {
+    const qr = fs.readFileSync('src/modules/terminal/TerminalQrCode.tsx', 'utf8');
+    const kioskStyles = fs.readFileSync('src/modules/terminal/terminalKiosk.css', 'utf8');
+    expect(terminal).toContain('<TerminalQrCode');
+    expect(qr).toContain('aria-valuemax={20}');
+    expect(qr).toContain('requestAnimationFrame(update)');
+    expect(kioskStyles).toContain('transform-origin: left');
   });
 });

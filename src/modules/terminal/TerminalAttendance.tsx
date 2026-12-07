@@ -23,6 +23,8 @@ import {
 } from './terminalTheme';
 
 import './terminalExperience.css';
+import './terminalKiosk.css';
+import TerminalQrCode, { QR_CYCLE_MS } from './TerminalQrCode';
 
 
 const viteEnv =
@@ -43,8 +45,6 @@ const API_BASE_URL =
 const DEFAULT_TERMINAL_ID =
   'terminal-asistencia-01';
 
-const QR_CYCLE_MS =
-  20_000;
 
 
 type AccessStatus =
@@ -353,6 +353,9 @@ export default function TerminalAttendance() {
       null
     );
 
+  const qrRequestRef = useRef<AbortController | null>(null);
+  const optionsRef = useRef<HTMLDetailsElement>(null);
+
   const pollRef =
     useRef<number | null>(
       null
@@ -439,146 +442,82 @@ export default function TerminalAttendance() {
       )
     );
 
-  const generateQr =
-    useCallback(
-      async () => {
-        if (
-          !terminalToken
-        ) {
-          return;
+  const generateQr = useCallback(async () => {
+    if (!terminalToken || qrRequestRef.current) return;
+    if (refreshRef.current) window.clearTimeout(refreshRef.current);
+    const controller = new AbortController();
+    let retry = true;
+    qrRequestRef.current = controller;
+    setLoadingQr(true);
+    setError('');
+    try {
+      const response = await fetch(`${API_BASE_URL}/terminal/qr`, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { Authorization: `Bearer ${terminalToken}` },
+        signal: controller.signal,
+      });
+      const body = await responseJson(response);
+      if (controller.signal.aborted || qrRequestRef.current !== controller) return;
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          retry = false;
+          clearTerminalSessionMemory();
+          setTerminalToken('');
+          setAccessStatus('idle');
+          setQrDataUrl('');
+          setQrExpiresAt(null);
         }
-
-        setLoadingQr(
-          true
-        );
-
-        setError(
-          ''
-        );
-
-        try {
-          const response =
-            await fetch(
-              `${API_BASE_URL}/terminal/qr`,
-              {
-                method:
-                  'GET',
-
-                headers: {
-                  Authorization:
-                    `Bearer ${terminalToken}`,
-                },
-              }
-            );
-
-          const body =
-            await responseJson(
-              response
-            );
-
-          if (!response.ok) {
-            if (
-              response.status ===
-                401 ||
-              response.status ===
-                403
-            ) {
-              clearTerminalSessionMemory();
-
-              setTerminalToken(
-                ''
-              );
-
-              setAccessStatus(
-                'idle'
-              );
-
-              setQrDataUrl(
-                ''
-              );
-            }
-
-            throw new Error(
-              messageFrom(
-                body,
-                'No fue posible generar el QR.'
-              )
-            );
-          }
-
-          const dataUrl =
-            String(
-              body.dataUrl ??
-              ''
-            );
-
-          const expiresAt =
-            parseDateTime(
-              body.expiresAt
-            );
-
-          if (
-            !dataUrl ||
-            !expiresAt
-          ) {
-            throw new Error(
-              'El servidor entregó un QR incompleto.'
-            );
-          }
-
-          setQrDataUrl(
-            dataUrl
-          );
-
-          const cycleExpiresAt =
-            Math.min(
-              expiresAt,
-              Date.now() +
-                QR_CYCLE_MS
-            );
-
-          setQrExpiresAt(
-            cycleExpiresAt
-          );
-
-          setLastQrUpdate(
-            Date.now()
-          );
-
-        } catch (
-          requestError:
-            unknown
-        ) {
-          setError(
-            requestError instanceof Error
-              ? requestError.message
-              : 'No fue posible generar el QR.'
-          );
-
-        } finally {
-          setLoadingQr(
-            false
-          );
-        }
-      },
-      [
-        terminalToken,
-      ]
-    );
-
-  useEffect(
-    () => {
-      if (
-        terminalToken
-      ) {
-        void generateQr();
+        throw new Error(messageFrom(body, 'No fue posible generar el QR.'));
       }
-    },
-    [
-      terminalToken,
-      generateQr,
-    ]
-  );
+      const dataUrl = String(body.dataUrl ?? '');
+      const expiresAt = parseDateTime(body.expiresAt);
+      const receivedAt = Date.now();
+      if (!dataUrl || !expiresAt || expiresAt <= receivedAt) {
+        throw new Error('El servidor entregó un QR incompleto o vencido.');
+      }
+      const cycleExpiresAt = Math.min(expiresAt, receivedAt + QR_CYCLE_MS);
+      setQrDataUrl(dataUrl);
+      setQrExpiresAt(cycleExpiresAt);
+      setLastQrUpdate(receivedAt);
+      setNow(receivedAt);
+    } catch (requestError: unknown) {
+      if (controller.signal.aborted || qrRequestRef.current !== controller) return;
+      setError(requestError instanceof Error ? requestError.message : 'No fue posible generar el QR.');
+      // Retry a transient failure; the expired image remains hidden while waiting.
+      if (retry) {
+        refreshRef.current = window.setTimeout(() => void generateQr(), 2000);
+      }
+    } finally {
+      if (qrRequestRef.current === controller) {
+        qrRequestRef.current = null;
+        setLoadingQr(false);
+      }
+    }
+  }, [terminalToken]);
+
+  useEffect(() => {
+    if (terminalToken) void generateQr();
+    return () => {
+      qrRequestRef.current?.abort();
+      qrRequestRef.current = null;
+      if (refreshRef.current) window.clearTimeout(refreshRef.current);
+    };
+  }, [terminalToken, generateQr]);
+
+  useEffect(() => {
+    const dismiss = (event: Event) => {
+      if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
+      if (event.type === 'pointerdown' && optionsRef.current?.contains(event.target as Node)) return;
+      if (optionsRef.current) optionsRef.current.open = false;
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', dismiss);
+    };
+  }, []);
 
   useEffect(
     () => {
@@ -1050,29 +989,6 @@ export default function TerminalAttendance() {
     }
   }
 
-  const qrRemaining =
-    qrExpiresAt
-      ? countdown(
-          qrExpiresAt -
-          now
-        )
-      : '--:--';
-
-  const qrProgress =
-    qrExpiresAt
-      ? Math.max(
-          0,
-          Math.min(
-            100,
-            Math.round(
-              ((qrExpiresAt - now) /
-                QR_CYCLE_MS) *
-                100
-            )
-          )
-        )
-      : 0;
-
   const authorizationRemaining =
     authorizationExpiresAt
       ? countdown(
@@ -1098,10 +1014,50 @@ export default function TerminalAttendance() {
     <main
       className={`terminal-experience terminal-theme-${theme} ${
         active
-          ? 'terminal-experience-active'
+          ? 'terminal-kiosk'
           : 'terminal-experience-inactive'
       }`}
     >
+      {active ? (
+        <header className="terminal-kiosk-header">
+          <div className="terminal-kiosk-brand">
+            <span className="terminal-kiosk-logo" aria-hidden="true">RH</span>
+            <div><h1>SMART RH</h1><p>Control de asistencia</p></div>
+          </div>
+          <div className="terminal-kiosk-actions">
+            <div className="terminal-kiosk-clock">
+              <time aria-label="Hora">{timeText}</time>
+              <span aria-label="Fecha">{dateText}</span>
+            </div>
+            <button type="button" className="terminal-kiosk-action" onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}>
+              <SmartRhIcon name={theme === 'dark' ? 'sun' : 'moon'} />
+            </button>
+            <button type="button" className="terminal-kiosk-action" onClick={() => void toggleFullscreen()}
+              aria-label="Pantalla completa" title="Pantalla completa">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" />
+              </svg>
+            </button>
+            <details ref={optionsRef} className="terminal-kiosk-options">
+              <summary>Opciones <SmartRhIcon name="chevronDown" width="16" height="16" /></summary>
+              <div className="terminal-kiosk-options-panel">
+                <dl>
+                  <dt>Identificador terminal</dt><dd>{terminalId}</dd>
+                  <dt>Sesión de terminal</dt><dd>Activa · {sessionRemaining}</dd>
+                  <dt>Última actualización</dt><dd>{lastQrUpdate ? new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(lastQrUpdate) : 'Pendiente'}</dd>
+                </dl>
+                <button type="button" className="terminal-secondary-button" disabled={loadingQr}
+                  onClick={() => void generateQr()}>{loadingQr ? 'Renovando…' : 'Renovar QR'}</button>
+                <button type="button" className="terminal-secondary-button" onClick={closeTerminal}>Volver al selector</button>
+                <small>Renovación automática. No es necesario actualizar manualmente.</small>
+              </div>
+            </details>
+          </div>
+        </header>
+      ) : (
+        <>
       <header className="terminal-topbar">
         <div className="terminal-brand">
           <span className="terminal-logo-mark">
@@ -1208,6 +1164,9 @@ export default function TerminalAttendance() {
           </strong>
         </article>
       </section>
+
+        </>
+      )}
 
       {error && (
         <div
@@ -1385,213 +1344,20 @@ export default function TerminalAttendance() {
           </article>
         </section>
       ) : (
-        <section className="terminal-active-layout">
-          <article className="terminal-qr-card">
-            <header className="terminal-qr-header">
-              <div className="terminal-qr-heading">
-                <span className="terminal-qr-heading-icon">
-                  <SmartRhIcon name="qr" />
-                </span>
-
-                <div>
-                <span className="terminal-section-eyebrow">
-                  QR DINÁMICO ACTIVO
-                </span>
-
-                <h2>
-                  Escanea para registrar asistencia
-                </h2>
-
-                <p>
-                  Abre SMART RH en el teléfono y escanea el código.
-                </p>
-                </div>
-              </div>
-
-              <span className="terminal-live-badge">
-                <span />
-                EN LÍNEA
-              </span>
-            </header>
-
-            <div className="terminal-qr-stage">
-              <div className="terminal-qr-frame">
-                {qrDataUrl ? (
-                  <img
-                    src={
-                      qrDataUrl
-                    }
-                    alt="Código QR dinámico de asistencia SMART RH"
-                  />
-                ) : (
-                  <div className="terminal-qr-placeholder">
-                    {loadingQr
-                      ? 'Generando código seguro…'
-                      : 'QR no disponible'}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="terminal-qr-cycle" aria-live="polite">
-              <div className="terminal-qr-cycle-copy">
-                <span>
-                  Tiempo disponible
-                </span>
-
-                <strong>
-                  {qrRemaining}
-                </strong>
-              </div>
-
-              <div
-                className="terminal-qr-progress"
-                role="progressbar"
-                aria-label="Vigencia restante del código QR"
-                aria-valuemin={0}
-                aria-valuemax={20}
-                aria-valuenow={Math.ceil((qrProgress / 100) * 20)}
-              >
-                <span style={{ width: `${qrProgress}%` }} />
-              </div>
-
-              <small>
-                Cada código permanece válido exactamente 20 segundos.
-              </small>
-            </div>
-
-            <footer className="terminal-qr-caption">
-              <span>
-                Acerca la cámara del teléfono al código.
-              </span>
-
-              <strong>
-                No compartas capturas del QR.
-              </strong>
-            </footer>
-          </article>
-
-          <aside className="terminal-control-column">
-            <article className="terminal-metric-card terminal-metric-card-accent">
-              <span>
-                Vigencia del QR
-              </span>
-
-              <strong>
-                {qrRemaining}
-              </strong>
-
-              <small>
-                Ciclo de 20 segundos · cambia al llegar a 00:00
-              </small>
-            </article>
-
-            <article className="terminal-metric-card">
-              <span>
-                Sesión de terminal
-              </span>
-
-              <strong className="terminal-online-text">
-                Activa
-              </strong>
-
-              <small>
-                Tiempo restante: {sessionRemaining}
-              </small>
-            </article>
-
-            <article className="terminal-metric-card">
-              <span>
-                Última actualización
-              </span>
-
-              <strong>
-                {lastQrUpdate
-                  ? new Intl.DateTimeFormat(
-                      'es-MX',
-                      {
-                        hour:
-                          '2-digit',
-
-                        minute:
-                          '2-digit',
-
-                        second:
-                          '2-digit',
-                      }
-                    ).format(
-                      new Date(
-                        lastQrUpdate
-                      )
-                    )
-                  : 'Pendiente'}
-              </strong>
-
-              <small>
-                Información recibida correctamente
-              </small>
-            </article>
-
-            <article className="terminal-control-card">
-              <span className="terminal-section-eyebrow">
-                CONTROLES
-              </span>
-
-              <button
-                type="button"
-                className="terminal-primary-button"
-                disabled={
-                  loadingQr
-                }
-                onClick={
-                  () =>
-                    void generateQr()
-                }
-              >
-                {loadingQr
-                  ? 'Renovando…'
-                  : 'Renovar QR'}
-              </button>
-
-              <button
-                type="button"
-                className="terminal-secondary-button"
-                onClick={
-                  () =>
-                    void toggleFullscreen()
-                }
-              >
-                Pantalla completa
-              </button>
-
-              <button
-                type="button"
-                className="terminal-secondary-button"
-                onClick={
-                  closeTerminal
-                }
-              >
-                Volver al selector
-              </button>
-
-              <div className="terminal-auto-refresh">
-                <span className="terminal-status-dot terminal-status-dot-online" />
-
-                <div>
-                  <strong>
-                    Renovación automática
-                  </strong>
-
-                  <small>
-                    El código cambia antes de que expire.
-                  </small>
-                </div>
-              </div>
-            </article>
-          </aside>
+        <section className="terminal-kiosk-content" aria-label="Terminal de asistencia">
+          <header className="terminal-kiosk-heading">
+            <span className="terminal-kiosk-ready">
+              <span className="terminal-status-dot terminal-status-dot-online" />
+              {loadingQr && !qrDataUrl ? 'Conectando…' : error ? 'Reconectando…' : 'Terminal lista'}
+            </span>
+            <h2>Registra tu asistencia</h2>
+            <p>Abre SMART RH en tu teléfono y escanea el código.</p>
+          </header>
+          <TerminalQrCode dataUrl={qrDataUrl} expiresAt={qrExpiresAt} loading={loadingQr} />
         </section>
       )}
 
+      {!active && (
       <footer className="terminal-footer">
         <span>
           SMART RH · Sistema de Recursos Humanos
@@ -1601,6 +1367,7 @@ export default function TerminalAttendance() {
           Código renovable · Acceso controlado · Registro protegido
         </span>
       </footer>
+      )}
     </main>
   );
 }
