@@ -11,6 +11,7 @@ type Props = {
   loading: boolean;
   error: string;
   onRenew: () => void;
+  onBack: () => void;
 };
 
 type FullscreenDocument = Document & {
@@ -22,7 +23,7 @@ type FullscreenSurface = HTMLElement & {
   webkitRequestFullscreen?: () => Promise<void> | void;
 };
 
-export default function TerminalKiosk({ theme, timeText, dateText, dataUrl, expiresAt, loading, error, onRenew }: Props) {
+export default function TerminalKiosk({ theme, timeText, dateText, dataUrl, expiresAt, loading, error, onRenew, onBack }: Props) {
   const surface = useRef<HTMLElement>(null);
   const changingFullscreen = useRef(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -73,16 +74,25 @@ export default function TerminalKiosk({ theme, timeText, dateText, dataUrl, expi
   return (
     <main ref={surface} className="terminal-kiosk" data-terminal-theme={theme}>
       <header className="terminal-kiosk-header">
-        <div className="terminal-kiosk-brand">
-          <span className="terminal-kiosk-logo" aria-hidden="true">RH</span>
-          <div><h1>SMART RH</h1><p>Control de asistencia</p></div>
+        <div className="terminal-kiosk-header-start">
+          <button type="button" className="terminal-kiosk-icon-button terminal-kiosk-back" onClick={onBack}
+            title="Volver al selector" aria-label="Volver al selector">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+              <path d="m12 5-7 7 7 7M5 12h14" />
+            </svg>
+          </button>
+          <div className="terminal-kiosk-brand">
+            <span className="terminal-kiosk-logo" aria-hidden="true">RH</span>
+            <div><h1>SMART RH</h1><p>Control de asistencia</p></div>
+          </div>
         </div>
         <div className="terminal-kiosk-header-actions">
           <div className="terminal-kiosk-clock">
             <time aria-label="Hora">{timeText}</time>
             <span aria-label="Fecha">{dateText}</span>
           </div>
-          <button type="button" className="terminal-kiosk-fullscreen" onClick={() => void toggleFullscreen()}
+          <button type="button" className="terminal-kiosk-icon-button terminal-kiosk-fullscreen" onClick={() => void toggleFullscreen()}
             title={fullscreenLabel} aria-label={fullscreenLabel} aria-pressed={fullscreen}
             disabled={fullscreenPending} aria-busy={fullscreenPending}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
