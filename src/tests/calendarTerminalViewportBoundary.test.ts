@@ -51,11 +51,11 @@ describe('SMART RH calendar and QR viewport boundary', () => {
   });
 
   test('active QR terminal is constrained to the visible viewport', () => {
-    expect(terminal).toContain("'terminal-kiosk'");
-    expect(terminalStyles).toContain('.terminal-experience.terminal-kiosk');
+    expect(terminal).toContain("<TerminalKiosk");
+    expect(terminalStyles).toContain('.terminal-kiosk:fullscreen');
     expect(terminalStyles).toContain('height: 100dvh;');
     expect(terminalStyles).toContain('min-height: 0;');
     expect(terminalStyles).toContain('env(safe-area-inset-top, 0px)');
-    expect(terminalStyles).toContain('@media (max-width: 760px)');
+    expect(terminalStyles).toContain('@media (max-width: 480px)');
   });
 });

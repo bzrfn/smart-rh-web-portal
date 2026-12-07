@@ -186,19 +186,19 @@ describe(
         expect(
           terminal
         ).toContain(
-          'TerminalQrCode'
+          'TerminalKiosk'
         );
 
         expect(
           terminal
         ).toContain(
-          'Renovación automática'
+          'window.setTimeout'
         );
 
         expect(
           terminal
         ).toContain(
-          'Renovar QR'
+          'onRenew'
         );
       }
     );

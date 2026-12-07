@@ -7,10 +7,6 @@ import {
 } from 'react';
 
 import {
-  useNavigate,
-} from 'react-router-dom';
-
-import {
   clearTerminalSessionMemory,
   getTerminalSessionMemory,
   setTerminalSessionMemory,
@@ -23,8 +19,8 @@ import {
 } from './terminalTheme';
 
 import './terminalExperience.css';
-import './terminalKiosk.css';
-import TerminalQrCode, { QR_CYCLE_MS } from './TerminalQrCode';
+import TerminalKiosk from './TerminalKiosk';
+import { QR_CYCLE_MS } from './TerminalQrCode';
 
 
 const viteEnv =
@@ -163,72 +159,7 @@ function countdown(
 }
 
 
-function jwtExpiry(
-  token:
-    string
-): number | null {
-  try {
-    const encoded =
-      token.split(
-        '.'
-      )[1];
-
-    if (!encoded) {
-      return null;
-    }
-
-    let normalized =
-      encoded
-        .replace(
-          /-/g,
-          '+'
-        )
-        .replace(
-          /_/g,
-          '/'
-        );
-
-    while (
-      normalized.length %
-        4 !==
-      0
-    ) {
-      normalized +=
-        '=';
-    }
-
-    const payload =
-      JSON.parse(
-        window.atob(
-          normalized
-        )
-      ) as {
-        exp?:
-          number;
-      };
-
-    if (
-      typeof payload.exp !==
-      'number'
-    ) {
-      return null;
-    }
-
-    return (
-      payload.exp *
-      1000
-    );
-
-  } catch {
-    return null;
-  }
-}
-
-
 export default function TerminalAttendance() {
-  const navigate =
-    useNavigate();
-
   const {
     theme,
     toggleTheme,
@@ -345,16 +276,7 @@ export default function TerminalAttendance() {
       ''
     );
 
-  const [
-    lastQrUpdate,
-    setLastQrUpdate,
-  ] =
-    useState<number | null>(
-      null
-    );
-
   const qrRequestRef = useRef<AbortController | null>(null);
-  const optionsRef = useRef<HTMLDetailsElement>(null);
 
   const pollRef =
     useRef<number | null>(
@@ -364,19 +286,6 @@ export default function TerminalAttendance() {
   const refreshRef =
     useRef<number | null>(
       null
-    );
-
-  const terminalSessionExpiresAt =
-    useMemo(
-      () =>
-        terminalToken
-          ? jwtExpiry(
-              terminalToken
-            )
-          : null,
-      [
-        terminalToken,
-      ]
     );
 
   useEffect(
@@ -479,7 +388,6 @@ export default function TerminalAttendance() {
       const cycleExpiresAt = Math.min(expiresAt, receivedAt + QR_CYCLE_MS);
       setQrDataUrl(dataUrl);
       setQrExpiresAt(cycleExpiresAt);
-      setLastQrUpdate(receivedAt);
       setNow(receivedAt);
     } catch (requestError: unknown) {
       if (controller.signal.aborted || qrRequestRef.current !== controller) return;
@@ -504,20 +412,6 @@ export default function TerminalAttendance() {
       if (refreshRef.current) window.clearTimeout(refreshRef.current);
     };
   }, [terminalToken, generateQr]);
-
-  useEffect(() => {
-    const dismiss = (event: Event) => {
-      if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
-      if (event.type === 'pointerdown' && optionsRef.current?.contains(event.target as Node)) return;
-      if (optionsRef.current) optionsRef.current.open = false;
-    };
-    document.addEventListener('pointerdown', dismiss);
-    document.addEventListener('keydown', dismiss);
-    return () => {
-      document.removeEventListener('pointerdown', dismiss);
-      document.removeEventListener('keydown', dismiss);
-    };
-  }, []);
 
   useEffect(
     () => {
@@ -940,30 +834,6 @@ export default function TerminalAttendance() {
     );
   }
 
-  function closeTerminal() {
-    clearTerminalSessionMemory();
-
-    setTerminalToken(
-      ''
-    );
-
-    setQrDataUrl(
-      ''
-    );
-
-    setQrExpiresAt(
-      null
-    );
-
-    navigate(
-      '/admin/destino',
-      {
-        replace:
-          true,
-      }
-    );
-  }
-
   async function toggleFullscreen() {
     try {
       if (
@@ -997,67 +867,21 @@ export default function TerminalAttendance() {
         )
       : '--:--';
 
-  const sessionRemaining =
-    terminalSessionExpiresAt
-      ? countdown(
-          terminalSessionExpiresAt -
-          now
-        )
-      : '--:--';
-
   const active =
     Boolean(
       terminalToken
     );
 
+  if (active) {
+    return <TerminalKiosk theme={theme} timeText={timeText} dateText={dateText}
+      dataUrl={qrDataUrl} expiresAt={qrExpiresAt} loading={loadingQr} error={error}
+      onRenew={() => void generateQr()} />;
+  }
+
   return (
     <main
-      className={`terminal-experience terminal-theme-${theme} ${
-        active
-          ? 'terminal-kiosk'
-          : 'terminal-experience-inactive'
-      }`}
+      className={`terminal-experience terminal-theme-${theme} terminal-experience-inactive`}
     >
-      {active ? (
-        <header className="terminal-kiosk-header">
-          <div className="terminal-kiosk-brand">
-            <span className="terminal-kiosk-logo" aria-hidden="true">RH</span>
-            <div><h1>SMART RH</h1><p>Control de asistencia</p></div>
-          </div>
-          <div className="terminal-kiosk-actions">
-            <div className="terminal-kiosk-clock">
-              <time aria-label="Hora">{timeText}</time>
-              <span aria-label="Fecha">{dateText}</span>
-            </div>
-            <button type="button" className="terminal-kiosk-action" onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}>
-              <SmartRhIcon name={theme === 'dark' ? 'sun' : 'moon'} />
-            </button>
-            <button type="button" className="terminal-kiosk-action" onClick={() => void toggleFullscreen()}
-              aria-label="Pantalla completa" title="Pantalla completa">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" />
-              </svg>
-            </button>
-            <details ref={optionsRef} className="terminal-kiosk-options">
-              <summary>Opciones <SmartRhIcon name="chevronDown" width="16" height="16" /></summary>
-              <div className="terminal-kiosk-options-panel">
-                <dl>
-                  <dt>Identificador terminal</dt><dd>{terminalId}</dd>
-                  <dt>Sesión de terminal</dt><dd>Activa · {sessionRemaining}</dd>
-                  <dt>Última actualización</dt><dd>{lastQrUpdate ? new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(lastQrUpdate) : 'Pendiente'}</dd>
-                </dl>
-                <button type="button" className="terminal-secondary-button" disabled={loadingQr}
-                  onClick={() => void generateQr()}>{loadingQr ? 'Renovando…' : 'Renovar QR'}</button>
-                <button type="button" className="terminal-secondary-button" onClick={closeTerminal}>Volver al selector</button>
-                <small>Renovación automática. No es necesario actualizar manualmente.</small>
-              </div>
-            </details>
-          </div>
-        </header>
-      ) : (
-        <>
       <header className="terminal-topbar">
         <div className="terminal-brand">
           <span className="terminal-logo-mark">
@@ -1165,9 +989,6 @@ export default function TerminalAttendance() {
         </article>
       </section>
 
-        </>
-      )}
-
       {error && (
         <div
           className="terminal-message terminal-message-error"
@@ -1183,7 +1004,6 @@ export default function TerminalAttendance() {
         </div>
       )}
 
-      {!active ? (
         <section className="terminal-auth-layout">
           <article className="terminal-auth-card">
             <span className="terminal-section-eyebrow">
@@ -1343,21 +1163,6 @@ export default function TerminalAttendance() {
             </div>
           </article>
         </section>
-      ) : (
-        <section className="terminal-kiosk-content" aria-label="Terminal de asistencia">
-          <header className="terminal-kiosk-heading">
-            <span className="terminal-kiosk-ready">
-              <span className="terminal-status-dot terminal-status-dot-online" />
-              {loadingQr && !qrDataUrl ? 'Conectando…' : error ? 'Reconectando…' : 'Terminal lista'}
-            </span>
-            <h2>Registra tu asistencia</h2>
-            <p>Abre SMART RH en tu teléfono y escanea el código.</p>
-          </header>
-          <TerminalQrCode dataUrl={qrDataUrl} expiresAt={qrExpiresAt} loading={loadingQr} />
-        </section>
-      )}
-
-      {!active && (
       <footer className="terminal-footer">
         <span>
           SMART RH · Sistema de Recursos Humanos
@@ -1367,7 +1172,6 @@ export default function TerminalAttendance() {
           Código renovable · Acceso controlado · Registro protegido
         </span>
       </footer>
-      )}
     </main>
   );
 }
