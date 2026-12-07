@@ -34,17 +34,17 @@ function fullscreenApi(legacy = false) {
 function props() {
   return { theme: 'light' as const, timeText: '03:08 p.m.', dateText: 'lunes, 07 de diciembre de 2026',
     dataUrl: 'data:image/png;base64,VEVTVA==', expiresAt: Date.now() + 20_000,
-    loading: false, error: '', onRenew: jest.fn() };
+    loading: false, error: '', onRenew: jest.fn(), onBack: jest.fn() };
 }
 
 describe('iPad QR kiosk', () => {
-  test('keeps Renew QR prominent and fullscreen as the only secondary control', () => {
+  test('keeps Renew QR prominent with discreet back and fullscreen controls', () => {
     render(<TerminalKiosk {...props()} />);
-    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.getAllByRole('button')).toHaveLength(3);
     expect(screen.getByRole('button', { name: 'Renovar QR' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Pantalla completa' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByText('Opciones')).toBeNull();
-    expect(screen.queryByText('Volver al selector')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Volver al selector' })).toBeEnabled();
   });
 
   test('renew is a direct action and cannot submit a second request while loading', () => {
@@ -71,13 +71,22 @@ describe('iPad QR kiosk', () => {
     expect(screen.getByRole('main')).toHaveAttribute('data-terminal-theme', 'dark');
     expect(screen.getByRole('img')).toBeInTheDocument();
     expect(screen.getByRole('timer')).toHaveTextContent('00:20');
-    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.getAllByRole('button')).toHaveLength(3);
   });
 
   test('shows a connection error without adding other controls', () => {
     render(<TerminalKiosk {...props()} error="No fue posible renovar el código." />);
     expect(screen.getByRole('alert')).toHaveTextContent('No fue posible renovar');
-    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.getAllByRole('button')).toHaveLength(3);
+  });
+
+  test('the back arrow remains usable while a QR is loading and calls only the return action', () => {
+    const values = props();
+    render(<TerminalKiosk {...values} loading />);
+    fireEvent.click(screen.getByRole('button', { name: 'Volver al selector' }));
+    expect(values.onBack).toHaveBeenCalledTimes(1);
+    expect(values.onRenew).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Renovar QR' })).toBeDisabled();
   });
 
   test('enters the terminal fullscreen and exits using the same button', async () => {

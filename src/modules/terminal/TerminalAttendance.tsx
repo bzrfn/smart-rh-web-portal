@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import {
   clearTerminalSessionMemory,
@@ -160,6 +161,7 @@ function countdown(
 
 
 export default function TerminalAttendance() {
+  const navigate = useNavigate();
   const {
     theme,
     toggleTheme,
@@ -872,10 +874,17 @@ export default function TerminalAttendance() {
       terminalToken
     );
 
+  function returnToSelector() {
+    qrRequestRef.current?.abort();
+    if (refreshRef.current) window.clearTimeout(refreshRef.current);
+    clearTerminalSessionMemory();
+    navigate('/admin/destino', { replace: true });
+  }
+
   if (active) {
     return <TerminalKiosk theme={theme} timeText={timeText} dateText={dateText}
       dataUrl={qrDataUrl} expiresAt={qrExpiresAt} loading={loadingQr} error={error}
-      onRenew={() => void generateQr()} />;
+      onRenew={() => void generateQr()} onBack={returnToSelector} />;
   }
 
   return (
