@@ -27,6 +27,7 @@ it('keeps the approved card through the actual password-to-code navigation',asyn
  fireEvent.change(screen.getByLabelText('Contraseña'),{target:{value:'test-only-password'}});
  fireEvent.click(screen.getByRole('button',{name:/Continuar al código de seguridad/}));
  await screen.findByRole('heading',{name:/Confirma.*código/i});
+ await screen.findByText('admin@example.invalid');
  expect(container.querySelector('.auth-showcase-card')!.outerHTML).toBe(before);
  expect(container.querySelector('.auth-page-admin-access')).toBeInTheDocument();
  expect(container.querySelector('.auth-brand-block')).not.toBeInTheDocument();
