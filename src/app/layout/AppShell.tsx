@@ -217,9 +217,9 @@ export default function AppShell() {
       },
       {
         path: '/portal/analisis-supervisado',
-        label: 'Predicciones',
+        label: 'Análisis preventivo',
         icon: 'chart',
-        description: 'Personas que podrían requerir seguimiento',
+        description: 'Índices educativos para orientar la revisión',
         adminOnly: true,
       },
       {

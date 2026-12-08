@@ -1,0 +1,113 @@
+.ml-person-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+.reports-scope .ml-person-list button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  text-align: left;
+  padding: 16px;
+  color: var(--rp-text);
+}
+.ml-person-list span {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+.ml-person-list strong {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.ml-person-list small {
+  color: var(--rp-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.ml-person-list b {
+  flex-shrink: 0;
+  color: var(--rp-blue);
+  white-space: nowrap;
+  font-size: 14px;
+}
+.ml-report-filters {
+  display: grid;
+  grid-template-columns: 2fr repeat(4, 1fr);
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--rp-grid);
+  background: var(--rp-surface);
+  border-radius: 14px;
+}
+.ml-report-filters label {
+  min-width: 0;
+  color: var(--rp-muted);
+  font-size: 13px;
+  display: grid;
+  gap: 8px;
+}
+.ml-report-filters input,
+.ml-report-filters select {
+  width: 100%;
+  min-height: 44px;
+  color: var(--rp-text);
+  background: var(--rp-soft);
+  border: 1px solid var(--rp-grid);
+  border-radius: 8px;
+  padding: 10px;
+}
+.ml-method :is(p, li),
+.ml-detail-content p {
+  color: var(--rp-muted);
+  line-height: 1.7;
+}
+.ml-method h3,
+.ml-detail-content h3 {
+  color: var(--rp-text);
+  margin: 26px 0 10px;
+}
+.ml-detail-factors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.ml-detail-factors > div {
+  padding: 16px;
+  border: 1px solid var(--rp-grid);
+  background: var(--rp-soft);
+  border-radius: 12px;
+  min-width: 0;
+}
+.ml-detail-factors dt {
+  color: var(--rp-muted);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.ml-detail-factors dd {
+  color: var(--rp-text);
+  font-weight: 650;
+  font-size: 16px;
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .ml-report-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .ml-report-filters,
+  .ml-detail-factors {
+    grid-template-columns: 1fr;
+  }
+  .reports-scope .ml-person-list button {
+    flex-direction: column;
+    align-items: start;
+    gap: 12px;
+  }
+}

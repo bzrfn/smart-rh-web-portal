@@ -41,6 +41,7 @@ export interface ETLResumenReporte {
 
 // Estructura completa del reporte ETL que la API devuelve y que la UI consume
 export interface ETLReporteData {
+  detalle?: import('../modules/reportes/types').ReportDetails;
   generatedAt: string; // fecha/hora de generación del reporte
   resumen: ETLResumenReporte; // métricas agregadas principales
   usuarios: {

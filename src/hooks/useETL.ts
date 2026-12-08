@@ -14,7 +14,9 @@ function loadStoredReport(): ETLReporteData | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
 
-    return JSON.parse(raw) as ETLReporteData;
+    const report = JSON.parse(raw) as ETLReporteData;
+    delete report.detalle;
+    return report;
   } catch {
     // Si ocurre cualquier error (p. ej. JSON inválido), se ignora y retorna null
     return null;
@@ -44,7 +46,9 @@ export function useETL() {
       // Si la API responde con ok=true, actualizamos estado y lo persistimos
       if (response.data.ok) {
         setResult(response.data.data);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(response.data.data));
+        // Nominal employee details stay in memory, never in the persistent ETL cache.
+        const { detalle: _detalle, ...summary } = response.data.data;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(summary));
       } else {
         // Si la API devuelve ok=false, se muestra el mensaje proporcionado
         setError(response.data.message || 'Error desconocido');
