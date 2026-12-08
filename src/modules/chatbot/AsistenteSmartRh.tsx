@@ -441,9 +441,9 @@ function MaxChatSessionWidget() {
     const composer = composerRef.current;
     if (!composer) return;
 
-    composer.style.height = '0px';
+    composer.style.setProperty('height', '0px', 'important');
     const nextHeight = Math.min(Math.max(composer.scrollHeight, 44), 140);
-    composer.style.height = `${nextHeight}px`;
+    composer.style.setProperty('height', `${nextHeight}px`, 'important');
     if (composer.scrollHeight > nextHeight) {
       composer.scrollTop = composer.scrollHeight;
     }

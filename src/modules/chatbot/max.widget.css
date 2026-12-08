@@ -20,12 +20,61 @@
 :root .max-assistant.max-v7 :is(button,a,textarea):focus-visible { outline: 3px solid #16b7aa !important; outline-offset: 3px !important; }
 :root .max-assistant.max-v7 .max-history-panel { background: #102235 !important; backdrop-filter: none !important; }
 :root:not([data-theme='dark']) .max-assistant.max-v7 .max-history-panel { background: #f5f8fc !important; }
+/* Reserve the full touch-target width; legacy 38px grid tracks overlap 44px tools. */
+:root .max-assistant.max-v7 .max-suggestions {
+  width: calc(100% - 40px) !important; max-width: none !important;
+  margin: 8px 20px 16px !important; padding: 0 !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important;
+}
+:root .max-assistant.max-v7 .max-suggestions button {
+  min-height: 44px !important; padding: 10px 14px !important;
+  line-height: 1.35 !important; font-size: 13px !important; border-radius: 12px !important;
+}
+:root .max-assistant.max-v7 .max-input-row {
+  width: calc(100% - 40px) !important; max-width: none !important;
+  margin: 0 20px 20px !important; padding: 12px !important;
+  display: grid !important; grid-template-columns: 100px minmax(0, 1fr) 44px !important;
+  align-items: end !important; gap: 12px !important; border-radius: 20px !important;
+  box-sizing: border-box !important; backdrop-filter: none !important;
+}
+:root .max-assistant.max-v7 .max-composer-actions {
+  display: grid !important; grid-template-columns: repeat(2, 44px) !important;
+  width: 100px !important; min-width: 100px !important; max-width: 100px !important;
+  gap: 12px !important; align-items: end !important; align-self: end !important;
+}
+:root .max-assistant.max-v7 .max-tool-btn {
+  padding: 0 !important; margin: 0 !important; border-radius: 12px !important;
+}
+:root .max-assistant.max-v7 .max-input-row textarea {
+  min-width: 0 !important; min-height: 44px !important; max-height: 140px !important;
+  padding: 10px 12px !important; border: 1px solid #49677e !important;
+  border-radius: 12px !important; background: #102235 !important; color: #f1f6fb !important;
+  font-size: 15px !important; line-height: 1.45 !important; align-self: end !important;
+}
+:root:not([data-theme='dark']) .max-assistant.max-v7 .max-input-row textarea {
+  background: #fff !important; color: #132238 !important; border-color: #c8d7e6 !important;
+}
+:root .max-assistant.max-v7 .max-input-row textarea:focus-visible {
+  outline: none !important; border-color: #22b8b0 !important;
+  box-shadow: inset 0 0 0 1px #22b8b0 !important;
+}
+:root .max-assistant.max-v7 :is(button,a):focus-visible { outline-width: 2px !important; outline-offset: 2px !important; }
+:root .max-assistant.max-v7 .max-input-row .max-send-btn {
+  width: 44px !important; height: 44px !important; min-width: 44px !important;
+  max-width: 44px !important; border-radius: 12px !important; align-self: end !important;
+}
 @media (max-width: 720px) {
   :root .max-assistant.max-v7 .max-assistant-panel { border-radius: 20px !important; }
-  :root .max-assistant.max-v7 .max-input-row { width: calc(100% - 24px) !important; margin: 0 12px 12px !important; grid-template-columns: 92px minmax(0,1fr) 44px !important; gap: 6px !important; padding: 8px !important; }
-  :root .max-assistant.max-v7 .max-composer-actions { display: flex !important; flex-direction: row !important; width: 92px !important; min-width: 92px !important; max-width: 92px !important; gap: 4px !important; }
-  :root .max-assistant.max-v7 .max-input-row textarea { font-size: 15px !important; }
+  :root .max-assistant.max-v7 .max-suggestions { width: calc(100% - 24px) !important; margin: 8px 12px 12px !important; gap: 10px !important; }
+  :root .max-assistant.max-v7 .max-input-row { width: calc(100% - 24px) !important; margin: 0 12px 12px !important; gap: 10px !important; padding: 10px !important; }
   :root .max-assistant.max-v7 .max-messages { padding: 12px !important; }
   :root .max-assistant.max-v7 .max-message { max-width: 100% !important; }
 }
+@media (max-width: 440px) {
+  :root .max-assistant.max-v7 .max-input-row { grid-template-columns: minmax(0, 1fr) 44px !important; }
+  :root .max-assistant.max-v7 .max-input-row textarea { grid-column: 1 !important; grid-row: 1 !important; }
+  :root .max-assistant.max-v7 .max-input-row .max-send-btn { grid-column: 2 !important; grid-row: 1 !important; }
+  :root .max-assistant.max-v7 .max-composer-actions { grid-column: 1 / -1 !important; grid-row: 2 !important; justify-self: start !important; }
+}
+@media (max-height: 520px) { :root .max-assistant.max-v7 .max-suggestions { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .max-assistant * { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
