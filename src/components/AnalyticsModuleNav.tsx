@@ -16,8 +16,8 @@ const analyticsModules = [
   },
   {
     path: '/portal/analisis-supervisado',
-    label: 'Predicciones',
-    description: 'Detectar casos por revisar',
+    label: 'Análisis preventivo',
+    description: 'Revisar factores de seguimiento',
     icon: 'spark' as const,
   },
 ];

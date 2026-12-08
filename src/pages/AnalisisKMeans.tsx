@@ -14,6 +14,8 @@ import {
 } from 'recharts';
 import { useAuth } from '../app/auth/AuthContext';
 import { api } from '../services/api';
+import ReportCard from '../modules/reportes/ReportCard';
+import { PERSON_COLUMNS, type ReportRow } from '../modules/reportes/types';
 
 // Tipos base usados por este componente para representar los datos del dataset,
 // los resultados del método del codo y los clusters generados por K-means.
@@ -96,10 +98,7 @@ function resolveThemeMode(): ThemeMode {
     localStorage.getItem('rrhh_theme');
 
   const themeAttribute =
-    html.getAttribute('data-theme') ||
-    body.getAttribute('data-theme') ||
-    storedTheme ||
-    '';
+    html.getAttribute('data-theme') || body.getAttribute('data-theme') || storedTheme || '';
 
   const className = `${html.className || ''} ${body.className || ''}`.toLowerCase();
   const normalizedTheme = themeAttribute.toLowerCase();
@@ -122,9 +121,7 @@ function resolveThemeMode(): ThemeMode {
     return 'dark';
   }
 
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 function usePortalTheme(authTheme?: string): ThemeMode {
@@ -221,8 +218,7 @@ function getSilhouetteQuality(value?: number | null): QualityInfo {
   if (score >= 0.7) {
     return {
       label: 'Muy bueno',
-      description:
-        'Los grupos muestran diferencias claras entre las personas incluidas.',
+      description: 'Los grupos muestran diferencias claras entre las personas incluidas.',
       recommendation:
         'El resultado es confiable para explicar perfiles laborales y tomar decisiones de seguimiento.',
       tone: 'excellent',
@@ -323,8 +319,7 @@ function getElbowInsight(elbow: ElbowItem[], mejorK: number) {
     return {
       title: 'Cantidad sugerida pendiente',
       text: 'Aún no se ha comparado cuántos grupos conviene formar. Selecciona “Revisar cantidad sugerida”.',
-      easyConclusion:
-        'Todavía no sabemos cuántos grupos conviene usar.',
+      easyConclusion: 'Todavía no sabemos cuántos grupos conviene usar.',
     };
   }
 
@@ -403,7 +398,9 @@ function getBusinessConclusion(params: {
   const clusters = training.mejorResultado.clusters || [];
   const stable = clusters.filter((cluster) => getClusterName(cluster) === 'Perfil estable');
   const risk = clusters.filter((cluster) => getClusterName(cluster) === 'Perfil de seguimiento');
-  const intermediate = clusters.filter((cluster) => getClusterName(cluster) === 'Perfil intermedio');
+  const intermediate = clusters.filter(
+    (cluster) => getClusterName(cluster) === 'Perfil intermedio',
+  );
   const active = clusters.filter((cluster) => getClusterName(cluster) === 'Perfil activo');
 
   const stableTotal = stable.reduce((sum, cluster) => sum + cluster.total, 0);
@@ -416,9 +413,11 @@ function getBusinessConclusion(params: {
   if (quality.tone === 'excellent' || quality.tone === 'good') {
     text += 'La separación entre grupos es útil para interpretar perfiles laborales. ';
   } else if (quality.tone === 'moderate') {
-    text += 'La separación es moderada, por lo que el resultado sirve como apoyo, no como decisión automática. ';
+    text +=
+      'La separación es moderada, por lo que el resultado sirve como apoyo, no como decisión automática. ';
   } else {
-    text += 'La separación es baja, por lo que se recomienda agregar más datos antes de usar el resultado como referencia fuerte. ';
+    text +=
+      'La separación es baja, por lo que se recomienda agregar más datos antes de usar el resultado como referencia fuerte. ';
   }
 
   text += `Se identificaron ${stableTotal} empleados en perfiles estables, ${activeTotal} en perfiles activos, ${intermediateTotal} en perfiles intermedios y ${riskTotal} en perfiles de seguimiento.`;
@@ -439,40 +438,32 @@ function getDatasetSummary(dataset: DatasetRow[]) {
   const total = dataset.length;
 
   const promedioAprobacion = average(
-    dataset.map((row) => toNumber(row.tasa_aprobacion_asistencia))
+    dataset.map((row) => toNumber(row.tasa_aprobacion_asistencia)),
   );
 
-  const promedioSalida = average(
-    dataset.map((row) => toNumber(row.tasa_salida_asistencia))
-  );
+  const promedioSalida = average(dataset.map((row) => toNumber(row.tasa_salida_asistencia)));
 
   const promedioNomina = average(
-    dataset.map((row) => toNumber(row.promedio_nomina || row.salario_estimado))
+    dataset.map((row) => toNumber(row.promedio_nomina || row.salario_estimado)),
   );
 
-  const totalAsistencias = dataset.reduce(
-    (sum, row) => sum + toNumber(row.total_asistencias),
-    0
-  );
+  const totalAsistencias = dataset.reduce((sum, row) => sum + toNumber(row.total_asistencias), 0);
 
   const totalPendientes = dataset.reduce(
     (sum, row) => sum + toNumber(row.asistencias_pendientes),
-    0
+    0,
   );
 
   const totalRechazadas = dataset.reduce(
     (sum, row) => sum + toNumber(row.asistencias_rechazadas),
-    0
+    0,
   );
 
-  const contratosActivos = dataset.reduce(
-    (sum, row) => sum + toNumber(row.contratos_activos),
-    0
-  );
+  const contratosActivos = dataset.reduce((sum, row) => sum + toNumber(row.contratos_activos), 0);
 
   const solicitudesVacaciones = dataset.reduce(
     (sum, row) => sum + toNumber(row.solicitudes_vacaciones),
-    0
+    0,
   );
 
   return {
@@ -535,12 +526,12 @@ export default function AnalisisKMeans() {
 
   const recommendedSettings = useMemo(
     () => getRecommendedSettings(dataset.length),
-    [dataset.length]
+    [dataset.length],
   );
 
   const parameterExplanation = useMemo(
     () => getParameterExplanation(k, trials, maxIterations, mejorK),
-    [k, trials, maxIterations, mejorK]
+    [k, trials, maxIterations, mejorK],
   );
 
   const datasetSummary = useMemo(() => getDatasetSummary(dataset), [dataset]);
@@ -559,13 +550,10 @@ export default function AnalisisKMeans() {
 
   const silhouetteQuality = useMemo(
     () => getSilhouetteQuality(trainedResult?.silhouette),
-    [trainedResult?.silhouette]
+    [trainedResult?.silhouette],
   );
 
-  const elbowInsight = useMemo(
-    () => getElbowInsight(elbow, mejorK),
-    [elbow, mejorK]
-  );
+  const elbowInsight = useMemo(() => getElbowInsight(elbow, mejorK), [elbow, mejorK]);
 
   const businessConclusion = useMemo(
     () =>
@@ -574,7 +562,7 @@ export default function AnalisisKMeans() {
         mejorK,
         datasetLength: dataset.length,
       }),
-    [training, mejorK, dataset.length]
+    [training, mejorK, dataset.length],
   );
 
   const stepStatuses = useMemo(
@@ -584,15 +572,13 @@ export default function AnalisisKMeans() {
         elbowLength: elbow.length,
         hasTraining: Boolean(training),
       }),
-    [dataset.length, elbow.length, training]
+    [dataset.length, elbow.length, training],
   );
 
   const dominantCluster = useMemo(() => {
     if (!training?.mejorResultado?.clusters?.length) return null;
 
-    return [...training.mejorResultado.clusters].sort(
-      (a, b) => b.total - a.total
-    )[0];
+    return [...training.mejorResultado.clusters].sort((a, b) => b.total - a.total)[0];
   }, [training]);
 
   async function cargarDataset() {
@@ -640,9 +626,7 @@ export default function AnalisisKMeans() {
       if (rows.length < 2) {
         setElbow([]);
         setTraining(null);
-        setError(
-          'Se necesitan al menos 2 personas para comparar y formar grupos.'
-        );
+        setError('Se necesitan al menos 2 personas para comparar y formar grupos.');
         return;
       }
 
@@ -651,7 +635,7 @@ export default function AnalisisKMeans() {
     } catch (err: any) {
       setError(
         err?.response?.data?.message ||
-          'No se pudo calcular la cantidad sugerida de grupos. Inténtalo de nuevo.'
+          'No se pudo calcular la cantidad sugerida de grupos. Inténtalo de nuevo.',
       );
     } finally {
       setLoading(false);
@@ -666,16 +650,11 @@ export default function AnalisisKMeans() {
       setError('');
 
       if (dataset.length < 2) {
-        setError(
-          'Se necesitan al menos 2 personas para formar grupos.'
-        );
+        setError('Se necesitan al menos 2 personas para formar grupos.');
         return;
       }
 
-      const safeK = Math.min(
-        Math.max(2, Number(k) || 2),
-        Math.max(2, dataset.length)
-      );
+      const safeK = Math.min(Math.max(2, Number(k) || 2), Math.max(2, dataset.length));
 
       const { data } = await api.post('/kmeans/entrenar', {
         k: safeK,
@@ -687,8 +666,7 @@ export default function AnalisisKMeans() {
       feedback.success('Grupos actualizados correctamente.');
     } catch (err: any) {
       setError(
-        err?.response?.data?.message ||
-          'No se pudieron actualizar los grupos. Inténtalo de nuevo.'
+        err?.response?.data?.message || 'No se pudieron actualizar los grupos. Inténtalo de nuevo.',
       );
     } finally {
       setLoading(false);
@@ -709,8 +687,7 @@ export default function AnalisisKMeans() {
       }
     } catch (err: any) {
       setError(
-        err?.response?.data?.message ||
-          'No se pudo cargar la información para formar los grupos.'
+        err?.response?.data?.message || 'No se pudo cargar la información para formar los grupos.',
       );
     } finally {
       setLoading(false);
@@ -739,19 +716,19 @@ export default function AnalisisKMeans() {
           : 'Procesando...';
 
   return (
-    <div style={styles.page}>
+    <div className="reports-scope kmeans-report-page" style={styles.page}>
       {/* Encabezado principal: presenta el objetivo del módulo y una conclusión ejecutiva inicial. */}
-      <section style={styles.hero}>
+      <section className="kmeans-hero" style={styles.hero}>
         <div style={styles.heroContent}>
           <span style={styles.chip}>Comparación de perfiles</span>
           <h1 style={styles.title}>Grupos de personal con características similares</h1>
           <p style={styles.subtitle}>
-            Compara asistencia, vacaciones, contratos y pagos para reunir personas
-            con características parecidas. Úsalo para saber qué grupos mantener bajo
-            revisión, sin tomar decisiones automáticas sobre ningún empleado.
+            Compara asistencia, vacaciones, contratos y pagos para reunir personas con
+            características parecidas. Úsalo para saber qué grupos mantener bajo revisión, sin tomar
+            decisiones automáticas sobre ningún empleado.
           </p>
 
-          <div style={styles.heroMetaGrid}>
+          <div className="kmeans-guide-grid" style={styles.heroMetaGrid}>
             <InfoPill
               label="Qué hace"
               value="Forma grupos"
@@ -804,7 +781,7 @@ export default function AnalisisKMeans() {
       ) : null}
 
       <section style={styles.workflowCard}>
-        <div style={styles.sectionHeadingCompact}>
+        <div className="kmeans-section-header" style={styles.sectionHeadingCompact}>
           <div>
             <span style={styles.eyebrow}>Opciones del análisis</span>
             <h2 style={styles.sectionTitle}>Configuración recomendada</h2>
@@ -814,7 +791,7 @@ export default function AnalisisKMeans() {
           </p>
         </div>
 
-        <div style={styles.parameterGuideGrid}>
+        <div className="kmeans-guide-grid" style={styles.parameterGuideGrid}>
           <GuideCard
             title="Cantidad de grupos"
             value={`${mejorK || recommendedSettings.k} grupos`}
@@ -857,7 +834,7 @@ export default function AnalisisKMeans() {
 
       {/* Explica al usuario cómo funciona el proceso de análisis paso a paso. */}
       <section style={styles.workflowCard}>
-        <div style={styles.sectionHeadingCompact}>
+        <div className="kmeans-section-header" style={styles.sectionHeadingCompact}>
           <div>
             <span style={styles.eyebrow}>Cómo funciona</span>
             <h2 style={styles.sectionTitle}>De la información a la revisión</h2>
@@ -867,7 +844,7 @@ export default function AnalisisKMeans() {
           </p>
         </div>
 
-        <div style={styles.stepGrid}>
+        <div className="kmeans-guide-grid" style={styles.stepGrid}>
           <StepCard
             number="01"
             title="Información reunida"
@@ -904,7 +881,7 @@ export default function AnalisisKMeans() {
       </section>
 
       {/* KPIs y métricas principales para ver en una sola lectura. */}
-      <section style={styles.kpiGrid}>
+      <section className="kmeans-metric-grid" style={styles.kpiGrid}>
         <MetricCard
           title="Personas incluidas"
           value={String(datasetSummary.total)}
@@ -940,19 +917,19 @@ export default function AnalisisKMeans() {
       </section>
 
       {/* Panel de configuración y acciones del modelo. */}
-      <section style={styles.dashboardGrid}>
+      <section className="kmeans-config-grid" style={styles.dashboardGrid}>
         <article style={styles.cardLarge}>
-          <div style={styles.sectionHeader}>
+          <div className="kmeans-section-header" style={styles.sectionHeader}>
             <div>
               <span style={styles.eyebrow}>Opciones avanzadas</span>
               <h2 style={styles.sectionTitle}>Formar grupos de personal</h2>
               <p style={styles.text}>
-                Ajusta cuántos grupos quieres comparar y cuánto debe revisar el sistema.
-                Si no necesitas personalizarlo, usa la configuración recomendada.
+                Ajusta cuántos grupos quieres comparar y cuánto debe revisar el sistema. Si no
+                necesitas personalizarlo, usa la configuración recomendada.
               </p>
             </div>
 
-            <div style={styles.buttonGroup}>
+            <div className="kmeans-actions" style={styles.buttonGroup}>
               <button
                 style={styles.secondaryButton}
                 onClick={recalcularAnalisis}
@@ -967,7 +944,7 @@ export default function AnalisisKMeans() {
             </div>
           </div>
 
-          <div style={styles.controls}>
+          <div className="kmeans-controls" style={styles.controls}>
             <label style={styles.label}>
               <span>Cantidad de grupos</span>
               <input
@@ -979,8 +956,8 @@ export default function AnalisisKMeans() {
                 onChange={(event) => setK(Number(event.target.value))}
               />
               <small style={styles.inputHelp}>
-                Dos grupos ofrecen una comparación básica. Tres suelen distinguir
-                perfiles estables, intermedios y de seguimiento.
+                Dos grupos ofrecen una comparación básica. Tres suelen distinguir perfiles estables,
+                intermedios y de seguimiento.
               </small>
             </label>
 
@@ -995,8 +972,8 @@ export default function AnalisisKMeans() {
                 onChange={(event) => setTrials(Number(event.target.value))}
               />
               <small style={styles.inputHelp}>
-                Diez suele ser suficiente. Más comparaciones pueden mejorar la
-                distribución, pero tardarán más.
+                Diez suele ser suficiente. Más comparaciones pueden mejorar la distribución, pero
+                tardarán más.
               </small>
             </label>
 
@@ -1011,8 +988,8 @@ export default function AnalisisKMeans() {
                 onChange={(event) => setMaxIterations(Number(event.target.value))}
               />
               <small style={styles.inputHelp}>
-                Cien suele ser suficiente. Aumenta este valor solo si hay muchas
-                personas y el resultado todavía cambia.
+                Cien suele ser suficiente. Aumenta este valor solo si hay muchas personas y el
+                resultado todavía cambia.
               </small>
             </label>
           </div>
@@ -1022,8 +999,8 @@ export default function AnalisisKMeans() {
           <span style={styles.eyebrow}>¿Para qué sirve?</span>
           <h2 style={styles.sectionTitle}>Uso del resultado</h2>
           <p style={styles.text}>
-            El resultado no reemplaza una decisión de Recursos Humanos. Sirve
-            como apoyo para detectar patrones y priorizar revisiones.
+            El resultado no reemplaza una decisión de Recursos Humanos. Sirve como apoyo para
+            detectar patrones y priorizar revisiones.
           </p>
 
           <div style={styles.analysisList}>
@@ -1079,95 +1056,49 @@ export default function AnalisisKMeans() {
         />
       </section>
 
-      {/* Gráficos que resumen la cantidad y claridad de los grupos. */}
-      <section style={styles.gridTwo}>
-        <article style={styles.card}>
-          <div style={styles.chartHeader}>
-            <div>
-              <span style={styles.eyebrow}>Cantidad recomendada</span>
-              <h2 style={styles.sectionTitle}>¿Cuántos grupos conviene usar?</h2>
-            </div>
-            <span style={styles.chartBadge}>{mejorK} grupos</span>
-          </div>
-
-          <p style={styles.text}>
-            La gráfica compara varias cantidades de grupos. Busca una opción que
-            reúna a personas parecidas sin crear divisiones innecesarias.
-          </p>
-
-          <div style={styles.chartBox}>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={elbow}>
-                <CartesianGrid strokeDasharray="3 3" stroke={colors.chartGrid} />
-                <XAxis dataKey="k" stroke={colors.chartAxis} />
-                <YAxis stroke={colors.chartAxis} />
-                <Tooltip
-                  contentStyle={styles.tooltip}
-                  labelStyle={styles.tooltipLabel}
-                  itemStyle={styles.tooltipItem}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="inertia"
-                  stroke={colors.primary}
-                  strokeWidth={3}
-                  dot={{ r: 4 }}
-                  activeDot={{ r: 6 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </article>
-
-        <article style={styles.card}>
-          <div style={styles.chartHeader}>
-            <div>
-              <span style={styles.eyebrow}>Claridad de los grupos</span>
-              <h2 style={styles.sectionTitle}>¿Qué tan diferentes son?</h2>
-            </div>
-            <span
-              style={{
-                ...styles.chartBadge,
-                ...getQualityStyle(silhouetteQuality.tone, colors),
-              }}
-            >
-              {silhouetteQuality.label}
-            </span>
-          </div>
-
-          <p style={styles.text}>
-            Un valor cercano a 1 indica que las personas de cada grupo se parecen
-            entre sí y se distinguen de los demás. Un valor bajo indica que los
-            grupos todavía comparten muchas características.
-          </p>
-
-          <div style={styles.chartBox}>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={elbow}>
-                <CartesianGrid strokeDasharray="3 3" stroke={colors.chartGrid} />
-                <XAxis dataKey="k" stroke={colors.chartAxis} />
-                <YAxis stroke={colors.chartAxis} domain={[-1, 1]} />
-                <Tooltip
-                  contentStyle={styles.tooltip}
-                  labelStyle={styles.tooltipLabel}
-                  itemStyle={styles.tooltipItem}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="silhouette"
-                  stroke={colors.teal}
-                  strokeWidth={3}
-                  dot={{ r: 4 }}
-                  activeDot={{ r: 6 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </article>
+      <section className="report-grid">
+        <ReportCard
+          spec={{
+            id: 'kmeans-codo',
+            title: 'Dispersión según cantidad de grupos',
+            description:
+              'Inercia de cada configuración evaluada. Menor inercia indica menor dispersión interna, sin probar calidad predictiva.',
+            generatedAt: new Date().toISOString(),
+            scope: 'Configuraciones del cálculo actual',
+            kind: 'line',
+            rows: elbow.map((r) => ({ ...r })),
+            categoryKey: 'k',
+            series: [{ key: 'inertia', label: 'Inercia' }],
+            columns: [
+              { key: 'k', label: 'Grupos (k)' },
+              { key: 'inertia', label: 'Inercia' },
+              { key: 'iterations', label: 'Iteraciones' },
+            ],
+          }}
+        />
+        <ReportCard
+          spec={{
+            id: 'kmeans-silueta',
+            title: 'Separación de los grupos',
+            description:
+              'Coeficiente de silueta de cada configuración. Va de -1 a 1 y describe similitud dentro y entre grupos.',
+            generatedAt: new Date().toISOString(),
+            scope: 'Configuraciones del cálculo actual',
+            kind: 'line',
+            rows: elbow.map((r) => ({ ...r })),
+            categoryKey: 'k',
+            series: [{ key: 'silhouette', label: 'Silueta' }],
+            columns: [
+              { key: 'k', label: 'Grupos (k)' },
+              { key: 'silhouette', label: 'Silueta' },
+            ],
+            note: 'Un valor mayor indica mejor separación en estos datos. No acredita desempeño futuro ni evalúa personas.',
+          }}
+        />
       </section>
 
       {/* Interpretación simple del resultado para el usuario final. */}
-      <section style={styles.insightGrid}>
+      <section className="kmeans-insight-grid" style={styles.insightGrid}>
         <article style={styles.insightCard}>
           <span style={styles.eyebrow}>Cantidad sugerida</span>
           <h2 style={styles.sectionTitle}>{elbowInsight.title}</h2>
@@ -1189,15 +1120,13 @@ export default function AnalisisKMeans() {
         <article style={styles.insightCard}>
           <span style={styles.eyebrow}>Grupo dominante</span>
           <h2 style={styles.sectionTitle}>
-            {dominantCluster
-              ? `Grupo ${dominantCluster.cluster + 1}`
-              : 'Pendiente'}
+            {dominantCluster ? `Grupo ${dominantCluster.cluster + 1}` : 'Pendiente'}
           </h2>
           <p style={styles.text}>
             {dominantCluster
               ? `Este grupo concentra ${dominantCluster.total} empleados (${formatNumber(
                   dominantCluster.porcentaje,
-                  2
+                  2,
                 )}%). Perfil detectado: ${getClusterName(dominantCluster)}.`
               : 'Actualiza los grupos para saber cuál reúne a más personas.'}
           </p>
@@ -1213,43 +1142,52 @@ export default function AnalisisKMeans() {
       {training ? (
         <>
           <section style={styles.card}>
-            <div style={styles.sectionHeader}>
+            <div className="kmeans-section-header" style={styles.sectionHeader}>
               <div>
                 <span style={styles.eyebrow}>Resultado final</span>
                 <h2 style={styles.sectionTitle}>Distribución por grupo</h2>
                 <p style={styles.text}>
                   Se formaron {training.mejorResultado.k} grupos después de{' '}
-                  {training.intentos.length} comparaciones y{' '}
-                  {training.mejorResultado.iterations} pasadas de revisión.
+                  {training.intentos.length} comparaciones y {training.mejorResultado.iterations}{' '}
+                  pasadas de revisión.
                 </p>
               </div>
             </div>
 
-            <div style={styles.chartBoxTall}>
-              <ResponsiveContainer width="100%" height={330}>
-                <BarChart data={clustersChart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={colors.chartGrid} />
-                  <XAxis dataKey="name" stroke={colors.chartAxis} />
-                  <YAxis stroke={colors.chartAxis} />
-                  <Tooltip
-                    contentStyle={styles.tooltip}
-                    labelStyle={styles.tooltipLabel}
-                    itemStyle={styles.tooltipItem}
-                  />
-                  <Bar dataKey="empleados" radius={[12, 12, 0, 0]}>
-                    {clustersChart.map((_, index) => (
-                      <Cell
-                        key={`cluster-cell-${index}`}
-                        fill={colors.clusterPalette[index % colors.clusterPalette.length]}
-                      />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <ReportCard
+              spec={{
+                id: 'kmeans-distribucion',
+                title: 'Personas por grupo',
+                description:
+                  'Asignación en la ejecución actual de K-means. El PDF incluye todas las personas de cada grupo.',
+                generatedAt: new Date().toISOString(),
+                scope: 'Personas del entrenamiento mostrado',
+                rows: clustersChart.map((r) => ({ ...r })),
+                categoryKey: 'name',
+                series: [{ key: 'empleados', label: 'Personas' }],
+                columns: [
+                  { key: 'name', label: 'Grupo' },
+                  { key: 'empleados', label: 'Personas' },
+                ],
+                details: training.mejorResultado.clusters.flatMap((g) =>
+                  g.empleados.map((e) => ({
+                    usuario_id: e.usuario_id,
+                    empleado: `${e.nombre} ${e.apellido}`,
+                    correo: e.correo,
+                    grupo: `Grupo ${g.cluster + 1}`,
+                  })),
+                ),
+                detailColumns: [...PERSON_COLUMNS, { key: 'grupo', label: 'Grupo' }],
+                groups: training.mejorResultado.clusters.map((g) => ({
+                  key: String(g.cluster),
+                  label: `Grupo ${g.cluster + 1}`,
+                  matches: (r: ReportRow) => r.grupo === `Grupo ${g.cluster + 1}`,
+                })),
+              }}
+            />
           </section>
 
-          <section style={styles.clusterGrid}>
+          <section className="kmeans-cluster-grid" style={styles.clusterGrid}>
             {training.mejorResultado.clusters.map((cluster, index) => (
               <article key={cluster.cluster} style={styles.clusterCard}>
                 <div style={styles.clusterTop}>
@@ -1257,8 +1195,7 @@ export default function AnalisisKMeans() {
                     <span
                       style={{
                         ...styles.clusterIndex,
-                        background:
-                          colors.clusterPalette[index % colors.clusterPalette.length],
+                        background: colors.clusterPalette[index % colors.clusterPalette.length],
                       }}
                     >
                       {cluster.cluster + 1}
@@ -1273,9 +1210,7 @@ export default function AnalisisKMeans() {
 
                 <p style={styles.text}>{cluster.perfil}</p>
 
-                <div style={styles.clusterRecommendation}>
-                  {getClusterRecommendation(cluster)}
-                </div>
+                <div style={styles.clusterRecommendation}>{getClusterRecommendation(cluster)}</div>
 
                 <div style={styles.miniGrid}>
                   <MetricMini
@@ -1285,9 +1220,7 @@ export default function AnalisisKMeans() {
                   />
                   <MetricMini
                     title="Asistencia"
-                    value={formatPercentFromRate(
-                      cluster.promedio.tasa_aprobacion_asistencia
-                    )}
+                    value={formatPercentFromRate(cluster.promedio.tasa_aprobacion_asistencia)}
                     styles={styles}
                   />
                   <MetricMini
@@ -1302,16 +1235,12 @@ export default function AnalisisKMeans() {
                   />
                   <MetricMini
                     title="Pendientes"
-                    value={String(
-                      Math.round(toNumber(cluster.promedio.asistencias_pendientes))
-                    )}
+                    value={String(Math.round(toNumber(cluster.promedio.asistencias_pendientes)))}
                     styles={styles}
                   />
                   <MetricMini
                     title="Vacaciones solicitadas"
-                    value={String(
-                      Math.round(toNumber(cluster.promedio.solicitudes_vacaciones))
-                    )}
+                    value={String(Math.round(toNumber(cluster.promedio.solicitudes_vacaciones)))}
                     styles={styles}
                   />
                 </div>
@@ -1333,9 +1262,7 @@ export default function AnalisisKMeans() {
 
                       <small>
                         Asistencia:{' '}
-                        {formatPercentFromRate(
-                          empleado.datos?.tasa_aprobacion_asistencia
-                        )}
+                        {formatPercentFromRate(empleado.datos?.tasa_aprobacion_asistencia)}
                       </small>
                     </div>
                   ))}
@@ -1351,13 +1278,13 @@ export default function AnalisisKMeans() {
           </section>
 
           <section style={styles.card}>
-            <div style={styles.sectionHeader}>
+            <div className="kmeans-section-header" style={styles.sectionHeader}>
               <div>
                 <span style={styles.eyebrow}>Comparación de resultados</span>
                 <h2 style={styles.sectionTitle}>Revisiones realizadas</h2>
                 <p style={styles.text}>
-                  El sistema prueba distintas distribuciones y conserva la que
-                  reúne perfiles parecidos con mayor claridad.
+                  El sistema prueba distintas distribuciones y conserva la que reúne perfiles
+                  parecidos con mayor claridad.
                 </p>
               </div>
             </div>
@@ -1408,8 +1335,8 @@ export default function AnalisisKMeans() {
           <div style={styles.emptyIcon}>KM</div>
           <h2>Grupos pendientes</h2>
           <p>
-            Usa la configuración recomendada y selecciona “Actualizar grupos”
-            para ver cómo se organiza el personal.
+            Usa la configuración recomendada y selecciona “Actualizar grupos” para ver cómo se
+            organiza el personal.
           </p>
         </section>
       )}
@@ -1420,8 +1347,8 @@ export default function AnalisisKMeans() {
           <span style={styles.eyebrow}>Información considerada</span>
           <h2 style={styles.sectionTitle}>Datos usados para comparar</h2>
           <p style={styles.text}>
-            El sistema compara estos datos con el mismo peso para evitar que una
-            sola cifra defina el resultado.
+            El sistema compara estos datos con el mismo peso para evitar que una sola cifra defina
+            el resultado.
           </p>
 
           <div style={styles.featureGrid}>
@@ -1456,9 +1383,7 @@ export default function AnalisisKMeans() {
             />
             <DatasetStat
               label="Pendientes/rechazadas"
-              value={String(
-                datasetSummary.totalPendientes + datasetSummary.totalRechazadas
-              )}
+              value={String(datasetSummary.totalPendientes + datasetSummary.totalRechazadas)}
               styles={styles}
             />
           </div>
@@ -1467,13 +1392,13 @@ export default function AnalisisKMeans() {
 
       {/* Muestra una vista resumida de las personas consideradas. */}
       <section style={styles.card}>
-        <div style={styles.sectionHeader}>
+        <div className="kmeans-section-header" style={styles.sectionHeader}>
           <div>
             <span style={styles.eyebrow}>Personas incluidas</span>
             <h2 style={styles.sectionTitle}>Primeras personas consideradas</h2>
             <p style={styles.text}>
-              Esta tabla muestra una parte de la información usada para formar
-              los grupos. La comparación considera datos adicionales.
+              Esta tabla muestra una parte de la información usada para formar los grupos. La
+              comparación considera datos adicionales.
             </p>
           </div>
         </div>
@@ -1502,12 +1427,8 @@ export default function AnalisisKMeans() {
                   <td style={styles.td}>{row.correo}</td>
                   <td style={styles.td}>{row.total_asistencias || 0}</td>
                   <td style={styles.td}>{row.asistencias_aprobadas || 0}</td>
-                  <td style={styles.td}>
-                    {formatPercentFromRate(row.tasa_salida_asistencia)}
-                  </td>
-                  <td style={styles.td}>
-                    {row.dias_vacaciones_disponibles || 0}
-                  </td>
+                  <td style={styles.td}>{formatPercentFromRate(row.tasa_salida_asistencia)}</td>
+                  <td style={styles.td}>{row.dias_vacaciones_disponibles || 0}</td>
                   <td style={styles.td}>
                     {formatMoney(row.promedio_nomina || row.salario_estimado || 0)}
                   </td>
@@ -1634,8 +1555,7 @@ function StepCard({
   styles: Record<string, CSSProperties>;
   colors: ThemeColors;
 }) {
-  const label =
-    status === 'done' ? 'Listo' : status === 'active' ? 'En proceso' : 'Pendiente';
+  const label = status === 'done' ? 'Listo' : status === 'active' ? 'En proceso' : 'Pendiente';
 
   const bg =
     status === 'done'
@@ -1645,11 +1565,7 @@ function StepCard({
         : colors.surfaceMuted;
 
   const color =
-    status === 'done'
-      ? colors.teal
-      : status === 'active'
-        ? colors.primary
-        : colors.textMuted;
+    status === 'done' ? colors.teal : status === 'active' ? colors.primary : colors.textMuted;
 
   return (
     <article style={styles.stepCard}>
@@ -1790,9 +1706,7 @@ function getColors(isDark: boolean) {
     borderSoft: isDark ? '#1B2A3F' : '#E6EDF5',
     chartGrid: isDark ? '#26364D' : '#D9E1EC',
     chartAxis: isDark ? '#9FB0C4' : '#5B6B81',
-    shadow: isDark
-      ? '0 18px 50px rgba(0,0,0,0.25)'
-      : '0 18px 50px rgba(15,23,42,0.08)',
+    shadow: isDark ? '0 18px 50px rgba(0,0,0,0.25)' : '0 18px 50px rgba(15,23,42,0.08)',
     clusterPalette: isDark
       ? ['#38BDF8', '#2DD4BF', '#FACC15', '#7DD3FC', '#F87171', '#60A5FA']
       : ['#0A57A4', '#0F9F96', '#B45309', '#38BDF8', '#D64545', '#2563EB'],
@@ -2102,8 +2016,8 @@ function getStyles(C: ThemeColors): Record<string, CSSProperties> {
       border: 0,
       borderRadius: 16,
       padding: '14px 18px',
-      background: C.teal,
-      color: C.isDark ? '#03111A' : '#FFFFFF',
+      background: '#0A57A4',
+      color: '#FFFFFF',
       fontWeight: 950,
       cursor: 'pointer',
       boxShadow: C.isDark
