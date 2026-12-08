@@ -1,0 +1,31 @@
+/* Max v7 uses an explicit scope to override legacy global theme rules. */
+:root .max-assistant.max-v7 .max-assistant-panel { display: flex !important; flex-direction: column !important; min-height: 0 !important; max-width: none !important; max-height: none !important; background: #102235 !important; backdrop-filter: none !important; }
+:root:not([data-theme='dark']) .max-assistant.max-v7 .max-assistant-panel { background: #f5f8fc !important; }
+:root .max-assistant.max-v7 .max-assistant-header { min-height: 88px !important; padding: 14px 16px !important; grid-template-columns: 44px minmax(0,1fr) 44px !important; gap: 12px !important; }
+:root .max-assistant.max-v7 .max-assistant-header h2 { margin: 2px 0 !important; font-size: 23px !important; line-height: 1.2 !important; }
+:root .max-assistant.max-v7 .max-assistant-header span { font-size: 10px !important; }
+:root .max-assistant.max-v7 .max-assistant-header p { margin: 4px 0 0 !important; font-size: 12px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root .max-assistant.max-v7 .max-avatar { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; }
+:root .max-assistant.max-v7 .max-avatar img { width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; }
+:root .max-assistant.max-v7 .max-messages { flex: 1 1 auto !important; min-height: 0 !important; overflow: auto !important; }
+:root .max-assistant.max-v7 .max-message { background: #192f46 !important; color: #f1f6fb !important; backdrop-filter: none !important; overflow-wrap: anywhere; }
+:root:not([data-theme='dark']) .max-assistant.max-v7 .max-message.assistant { background: #fff !important; color: #132238 !important; border-color: #d3dfec !important; }
+:root .max-assistant.max-v7 .max-message.user { background: #0a57a4 !important; color: #fff !important; }
+:root .max-assistant.max-v7 .max-message p { color: inherit !important; font-size: 15px !important; line-height: 1.55 !important; }
+:root .max-assistant.max-v7 .max-steps li { color: inherit !important; font-size: 14px !important; font-weight: 500 !important; line-height: 1.55 !important; margin-top: 8px !important; }
+:root .max-assistant.max-v7 .max-actions a { min-height: 44px; display: inline-flex; align-items: center; color: #f1f6fb !important; background: #164873 !important; padding: 10px 14px; }
+:root:not([data-theme='dark']) .max-assistant.max-v7 .max-actions a { color: #08477f !important; background: #e9f2fb !important; }
+:root .max-assistant.max-v7 .max-tool-btn, :root .max-assistant.max-v7 .max-close-btn { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; max-width: 44px !important; max-height: 44px !important; }
+:root .max-assistant.max-v7 .max-assistant-header, :root .max-assistant.max-v7 .max-input-row { flex: 0 0 auto !important; }
+:root .max-assistant.max-v7 :is(button,a,textarea):focus-visible { outline: 3px solid #16b7aa !important; outline-offset: 3px !important; }
+:root .max-assistant.max-v7 .max-history-panel { background: #102235 !important; backdrop-filter: none !important; }
+:root:not([data-theme='dark']) .max-assistant.max-v7 .max-history-panel { background: #f5f8fc !important; }
+@media (max-width: 720px) {
+  :root .max-assistant.max-v7 .max-assistant-panel { border-radius: 20px !important; }
+  :root .max-assistant.max-v7 .max-input-row { width: calc(100% - 24px) !important; margin: 0 12px 12px !important; grid-template-columns: 92px minmax(0,1fr) 44px !important; gap: 6px !important; padding: 8px !important; }
+  :root .max-assistant.max-v7 .max-composer-actions { display: flex !important; flex-direction: row !important; width: 92px !important; min-width: 92px !important; max-width: 92px !important; gap: 4px !important; }
+  :root .max-assistant.max-v7 .max-input-row textarea { font-size: 15px !important; }
+  :root .max-assistant.max-v7 .max-messages { padding: 12px !important; }
+  :root .max-assistant.max-v7 .max-message { max-width: 100% !important; }
+}
+@media (prefers-reduced-motion: reduce) { .max-assistant * { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }

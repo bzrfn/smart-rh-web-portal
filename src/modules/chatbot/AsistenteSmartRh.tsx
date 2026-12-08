@@ -1,9 +1,11 @@
 import { assertSaved } from '../../services/feedback';
 import { CSSProperties, FormEvent, PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import './max.widget.css';
 import { api } from '../../services/api';
 import { useAuth } from '../../app/auth/AuthContext';
-import { maxHistoryStorageKey, verifiedMaxResponse } from './max.transport';
+import { maxHistoryStorageKey, verifiedMaxResponse, prepareMaxRequest, readMaxSessions, redactMaxMessage, type MaxPendingRequest } from './max.transport';
 import maxAssistantIcon from '../../assets/max-touch-icon.svg';
 
 const MAX_CHAT_HISTORY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -100,10 +102,10 @@ function isFreshSession(session: MaxChatSession) {
 function persistChatSessions(activeSessionId: string, sessions: MaxChatSession[], storageKey: string) {
   if (typeof window === 'undefined') return;
 
-  window.localStorage.setItem(
+  try { window.localStorage.setItem(
     storageKey,
     JSON.stringify({ activeSessionId, sessions: sessions.map(s => ({ ...s, messages: s.messages.slice(-60) })) })
-  );
+  ); } catch { /* A full or disabled storage must not interrupt a conversation. */ }
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -180,10 +182,8 @@ function getInitialPosition(): FloatingPosition {
 function persistPosition(position: FloatingPosition) {
   if (typeof window === 'undefined') return;
 
-  window.localStorage.setItem(
-    POSITION_STORAGE_KEY,
-    JSON.stringify(position)
-  );
+  try { window.localStorage.setItem(POSITION_STORAGE_KEY, JSON.stringify(position)); }
+  catch { /* Floating position is optional. */ }
 }
 
 function isWebAction(action: ChatbotAction) {
@@ -215,6 +215,10 @@ function getWebTarget(target: string) {
     Nomina: '/portal/nomina',
     Soporte: '/portal/soporte',
     AdminUsuarios: '/portal/usuarios',
+    AdminAsistenciaPendientes: '/portal/asistencia',
+    AdminIncapacidadesRevision: '/portal/incapacidades',
+    VerificarCredencial: '/portal/documentacion',
+    Notificaciones: '/portal',
   };
 
   return map[target] || '/portal';
@@ -229,7 +233,7 @@ function MaxChatSessionWidget() {
   const { user } = useAuth();
   const storageKey = maxHistoryStorageKey(user!.id, user!.role);
   const requestLock = useRef(false);
-  const pendingRequest = useRef<{ fingerprint: string; id: string } | null>(null);
+  const pendingRequest = useRef<MaxPendingRequest | null>(null);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const messagesRef = useRef<HTMLDivElement | null>(null);
@@ -237,6 +241,7 @@ function MaxChatSessionWidget() {
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const floatingButtonRef = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
+  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight, top: 0, left: 0 }));
   const [buttonPosition, setButtonPosition] = useState<FloatingPosition>(
     () => getInitialPosition()
   );
@@ -260,9 +265,7 @@ function MaxChatSessionWidget() {
           activeSessionId?: string;
           sessions?: MaxChatSession[];
         };
-        const sessions = Array.isArray(payload.sessions)
-          ? payload.sessions.filter(isFreshSession).slice(0, MAX_CHAT_HISTORY_LIMIT)
-          : [];
+          const sessions: MaxChatSession[] = readMaxSessions(payload);
 
         if (sessions.length > 0) {
           const activeSession =
@@ -467,6 +470,8 @@ function MaxChatSessionWidget() {
 
   useEffect(() => {
     const handleResize = () => {
+      const visual = window.visualViewport;
+      setViewport({ width: visual?.width || window.innerWidth, height: visual?.height || window.innerHeight, top: visual?.offsetTop || 0, left: visual?.offsetLeft || 0 });
       setButtonPosition((current) => {
         const next = clampPosition(current);
         persistPosition(next);
@@ -475,14 +480,22 @@ function MaxChatSessionWidget() {
     };
 
     window.addEventListener('resize', handleResize);
+    window.visualViewport?.addEventListener('resize', handleResize);
+    window.visualViewport?.addEventListener('scroll', handleResize);
+    handleResize();
 
     return () => {
       window.removeEventListener('resize', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
+      window.visualViewport?.removeEventListener('scroll', handleResize);
     };
   }, []);
 
   useEffect(() => {
     if (!open) return;
+
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const frame = requestAnimationFrame(() => composerRef.current?.focus());
 
     const previousBodyOverflow = document.body.style.overflow;
     const previousBodyOverscroll = document.body.style.overscrollBehavior;
@@ -511,6 +524,13 @@ function MaxChatSessionWidget() {
       if (event.key === 'Escape') {
         setOpen(false);
       }
+      if (event.key === 'Tab') {
+        const nodes = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], textarea:not(:disabled), input:not(:disabled), [tabindex="0"]') || []).filter(el => el.getAttribute('aria-hidden') !== 'true');
+        const first = nodes[0], last = nodes[nodes.length - 1];
+        if (!nodes.length) { event.preventDefault(); return; }
+        if (event.shiftKey && (document.activeElement === first || !panelRef.current?.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && (document.activeElement === last || !panelRef.current?.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+      }
     };
 
     document.addEventListener('pointerdown', handlePointerDown);
@@ -523,6 +543,8 @@ function MaxChatSessionWidget() {
       document.documentElement.style.overscrollBehavior = previousHtmlOverscroll;
       document.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
+      cancelAnimationFrame(frame);
+      if (previousFocus?.isConnected) previousFocus.focus();
     };
   }, [open]);
 
@@ -536,12 +558,11 @@ function MaxChatSessionWidget() {
   }, [messages, loading, open]);
 
   async function sendMessage(nextMessage?: string, confirmTicket = false) {
-    const cleanMessage = String(nextMessage || message).trim();
+    const cleanMessage = redactMaxMessage(String(nextMessage || message).trim());
 
     if (!cleanMessage || requestLock.current) return;
     requestLock.current = true;
-    const fingerprint = `${activeSessionId}:${cleanMessage}:${confirmTicket}`;
-    if (pendingRequest.current?.fingerprint !== fingerprint) pendingRequest.current = { fingerprint, id: buildId() };
+    pendingRequest.current = prepareMaxRequest(pendingRequest.current, activeSessionId, cleanMessage, confirmTicket, buildId);
 
     const requestId = pendingRequest.current.id;
     const isQuickSuggestion = Boolean(nextMessage) && suggestions.some(
@@ -570,8 +591,8 @@ function MaxChatSessionWidget() {
         canal: 'web',
         conversacion_id: activeSessionId,
         solicitud_id: requestId,
-        crear_ticket: confirmTicket,
-      });
+        crear_ticket: pendingRequest.current.confirmTicket,
+      }, { timeout: 30000 });
 
       const response = verifiedMaxResponse(data) as ChatbotResponse;
       pendingRequest.current = null;
@@ -628,13 +649,13 @@ function MaxChatSessionWidget() {
   const panelStyle = useMemo<CSSProperties>(() => {
     if (typeof window === 'undefined') return {};
 
-    const panelEdgeGap = window.innerWidth <= 720 ? 14 : 34;
-    const safeWidth = Math.max(300, window.innerWidth - panelEdgeGap * 2);
-    const safeHeight = Math.max(360, window.innerHeight - panelEdgeGap * 2);
+    const panelEdgeGap = viewport.width <= 720 ? 12 : 24;
+    const safeWidth = Math.max(0, viewport.width - panelEdgeGap * 2);
+    const safeHeight = Math.max(180, viewport.height - panelEdgeGap * 2);
     const width = Math.min(PANEL_WIDTH, safeWidth);
     const height = Math.min(760, safeHeight);
     const opensLeft =
-      buttonPosition.x + BUTTON_SIZE / 2 > window.innerWidth / 2;
+      buttonPosition.x + BUTTON_SIZE / 2 > viewport.width / 2;
     const rawLeft = opensLeft
       ? buttonPosition.x + BUTTON_SIZE + PANEL_GAP - width
       : buttonPosition.x - PANEL_GAP;
@@ -642,21 +663,21 @@ function MaxChatSessionWidget() {
     const left = clamp(
       rawLeft,
       panelEdgeGap,
-      Math.max(panelEdgeGap, window.innerWidth - width - panelEdgeGap)
+      Math.max(panelEdgeGap, viewport.width - width - panelEdgeGap)
     );
     const top = clamp(
       rawTop,
       panelEdgeGap,
-      Math.max(panelEdgeGap, window.innerHeight - height - panelEdgeGap)
+      Math.max(panelEdgeGap, viewport.height - height - panelEdgeGap)
     );
 
     return {
       width: `${width}px`,
       height: `${height}px`,
-      left: `${left}px`,
-      top: `${top}px`,
+      left: `${left + viewport.left}px`,
+      top: `${top + viewport.top}px`,
     };
-  }, [buttonPosition.x, buttonPosition.y]);
+  }, [buttonPosition.x, buttonPosition.y, viewport]);
 
   function handleButtonPointerDown(
     event: PointerEvent<HTMLButtonElement>
@@ -712,8 +733,8 @@ function MaxChatSessionWidget() {
     setDragState(null);
   }
 
-  return (
-    <div className="max-assistant">
+  return createPortal(
+    <div className="max-assistant max-v7">
       {open ? (
         <button
           className="max-assistant-backdrop"
@@ -729,6 +750,8 @@ function MaxChatSessionWidget() {
           ref={panelRef}
           style={panelStyle}
           aria-label="Chat con Max"
+          role="dialog"
+          aria-modal="true"
           onWheel={(event) => event.stopPropagation()}
           onTouchMove={(event) => event.stopPropagation()}
         >
@@ -751,7 +774,7 @@ function MaxChatSessionWidget() {
             </button>
           </header>
 
-          <div className="max-messages" ref={messagesRef}>
+          <div className="max-messages" ref={messagesRef} role="log" aria-live="polite" aria-relevant="additions">
             {messages.map((item) => (
               <article
                 key={item.id}
@@ -761,7 +784,7 @@ function MaxChatSessionWidget() {
 
                 {item.response?.pasos?.length ? (
                   <ol className="max-steps">
-                    {item.response.pasos.slice(0, 4).map((step) => (
+                    {item.response.pasos.map((step) => (
                       <li key={step}>{step}</li>
                     ))}
                   </ol>
@@ -778,7 +801,9 @@ function MaxChatSessionWidget() {
                           isWebAction(action) &&
                           !(hasCreatedTicket && isCreateTicketAction(action))
                       )
-                      .map((action) => (
+                      .map((action) => action.target === '/expo/index.html' ? (
+                        <a key={`${item.id}-${action.label}`} href="/expo/index.html">{action.label}</a>
+                      ) : (
                         <Link
                           key={`${item.id}-${action.label}`}
                           to={getWebTarget(action.target)}
@@ -942,11 +967,12 @@ function MaxChatSessionWidget() {
               ref={composerRef}
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              placeholder="Escribe tu mensaje para Max..."
+              placeholder="Mensaje…"
               aria-label="Mensaje para Max"
+              maxLength={4000}
               rows={1}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                   event.preventDefault();
                   event.currentTarget.form?.requestSubmit();
                 }
@@ -986,6 +1012,8 @@ function MaxChatSessionWidget() {
         }`}
         type="button"
         aria-label="Abrir Max. Mantén presionado para moverlo."
+        aria-haspopup="dialog"
+        aria-expanded={open}
         title="Max"
         style={buttonStyle}
         onPointerDown={handleButtonPointerDown}
@@ -1004,5 +1032,5 @@ function MaxChatSessionWidget() {
         </span>
       </button>
     </div>
-  );
+  , document.body);
 }
