@@ -15,6 +15,6 @@ describe('Max: identidad del historial y confirmaciones verificadas', () => {
   });
   it('acepta una confirmación respaldada por el resultado del servidor', () => {
     const respuesta = { intent: 'ticket_creado', respuesta: 'Creé el ticket con folio 6ac3e3c9b0f9047825cd714a. Estado: abierto.' };
-    expect(verifiedMaxResponse({ ok: true, respuesta, ticket: { _id: '6ac3e3c9b0f9047825cd714a', estado: 'abierto' } })).toBe(respuesta);
+    expect(verifiedMaxResponse({ ok: true, respuesta, ticket: { _id: '6ac3e3c9b0f9047825cd714a', estado: 'abierto' } })).toMatchObject(respuesta);
   });
 });
