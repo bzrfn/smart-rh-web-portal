@@ -59,4 +59,23 @@ describe('Max: conversación en el portal', () => {
     await waitFor(() => expect(screen.queryByText('INCIDENTE PRIVADO ADMIN UNO')).not.toBeInTheDocument());
     expect(localStorage.getItem('smart-rh:max:portal-sessions:v2:1:admin')).toContain('INCIDENTE PRIVADO ADMIN UNO');
   });
+  it('mantiene el chat abierto y permite reintentar cuando falla el PDF', async () => {
+    jest.spyOn(api, 'post').mockResolvedValue({ data: { ok: true, respuesta: {
+      respuesta: 'Encontré 7 personas sin foto.', intent: 'consulta_personas_sin_foto',
+      acciones: [{ label: 'Descargar PDF actualizado', target: 'MaxPersonasSinFotoPDF:inactivos:todos', scope: 'web' }],
+    } } });
+    const get = api.get as jest.MockedFunction<typeof api.get>;
+    get.mockImplementation(async url => {
+      if (String(url).includes('/personas-sin-foto.pdf')) throw new Error('fixture-unavailable');
+      return { data: { sugerencias: [] } } as any;
+    });
+    mount(); await open(); send('Personas sin foto');
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar PDF actualizado' }));
+    await screen.findByRole('alert');
+    expect(screen.getByText(/No pude descargar el PDF/)).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Chat con Max' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Descargar PDF actualizado' })).toBeEnabled());
+    expect(get).toHaveBeenCalledWith('/chatbot/reportes/personas-sin-foto.pdf?estado=inactivos&rol=todos', expect.objectContaining({ responseType: 'blob' }));
+  });
+
 });
