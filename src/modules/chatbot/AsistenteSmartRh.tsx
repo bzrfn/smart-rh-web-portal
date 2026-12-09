@@ -6,6 +6,8 @@ import './max.widget.css';
 import { api } from '../../services/api';
 import { useAuth } from '../../app/auth/AuthContext';
 import { maxHistoryStorageKey, verifiedMaxResponse, prepareMaxRequest, readMaxSessions, redactMaxMessage, type MaxPendingRequest } from './max.transport';
+import { downloadMissingPhotoPdf } from './max.photo-download';
+import { MAX_PHOTO_PDF_TARGETS } from './max.transport';
 import maxAssistantIcon from '../../assets/max-touch-icon.svg';
 
 const MAX_CHAT_HISTORY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -234,6 +236,18 @@ function MaxChatSessionWidget() {
   const storageKey = maxHistoryStorageKey(user!.id, user!.role);
   const requestLock = useRef(false);
   const pendingRequest = useRef<MaxPendingRequest | null>(null);
+  const pdfRequest = useRef<AbortController | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState<{ id: string; text: string } | null>(null);
+  useEffect(() => () => pdfRequest.current?.abort(), []);
+  async function downloadPhotoReport(target: string, id: string) {
+    if (pdfRequest.current) return;
+    const controller = new AbortController();
+    pdfRequest.current = controller; setPdfBusy(true); setPdfError(null);
+    try { await downloadMissingPhotoPdf(target, controller.signal); }
+    catch { if (!controller.signal.aborted) setPdfError({ id, text: 'No pude descargar el PDF. Revisa tu sesión y reintenta.' }); }
+    finally { if (!controller.signal.aborted) setPdfBusy(false); pdfRequest.current = null; }
+  }
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const messagesRef = useRef<HTMLDivElement | null>(null);
@@ -781,6 +795,7 @@ function MaxChatSessionWidget() {
                 className={`max-message ${item.author}`}
               >
                 <p>{item.text}</p>
+                {pdfError?.id === item.id ? <p className="max-pdf-error" role="alert">{pdfError.text}</p> : null}
 
                 {item.response?.pasos?.length ? (
                   <ol className="max-steps">
@@ -801,7 +816,13 @@ function MaxChatSessionWidget() {
                           isWebAction(action) &&
                           !(hasCreatedTicket && isCreateTicketAction(action))
                       )
-                      .map((action) => action.target === '/expo/index.html' ? (
+                      .map((action) => MAX_PHOTO_PDF_TARGETS.has(action.target) ? (
+                        <button key={`${item.id}-${action.label}`} type="button" disabled={pdfBusy} aria-busy={pdfBusy}
+                          onClick={() => downloadPhotoReport(action.target, item.id)}
+                          title="Generar el listado completo con los datos actuales y el filtro indicado">
+                          {pdfBusy ? 'Generando PDF…' : action.label}
+                        </button>
+                      ) : action.target === '/expo/index.html' ? (
                         <a key={`${item.id}-${action.label}`} href="/expo/index.html">{action.label}</a>
                       ) : (
                         <Link

@@ -2,6 +2,10 @@ export function maxHistoryStorageKey(userId: number, role: string, channel: 'web
   return `smart-rh:max:${channel === 'web' ? 'portal' : 'mobile'}-sessions:v2:${userId}:${role}`;
 }
 
+export const MAX_PHOTO_PDF_TARGETS = new Set(
+  ['todos', 'activos', 'inactivos'].flatMap(estado => ['todos', 'empleados'].map(rol => `MaxPersonasSinFotoPDF:${estado}:${rol}`)),
+);
+
 export const MAX_WEB_TARGETS = new Set([
   '/portal', '/portal/usuarios', '/portal/asistencia', '/portal/calendario', '/portal/documentacion',
   '/portal/contratos', '/portal/nomina', '/portal/vacaciones', '/portal/incapacidades', '/portal/soporte',
@@ -30,7 +34,7 @@ export function verifiedMaxResponse(data: any) {
     respuesta: r.respuesta.slice(0, 12000),
     pasos: list(r.pasos, 20), preguntas_seguimiento: list(r.preguntas_seguimiento, 4), sugerencias: list(r.sugerencias, 5),
     acciones: (Array.isArray(r.acciones) ? r.acciones : []).filter((a: any) => a && typeof a.label === 'string' && a.label.trim() &&
-      (MAX_WEB_TARGETS.has(a.target) || NAMED_TARGETS.has(a.target)) && ['web', 'mobile', 'both'].includes(a.scope)).slice(0, 6).map((a: any) => ({ label: a.label.slice(0, 100), target: a.target, scope: a.scope })),
+      (MAX_WEB_TARGETS.has(a.target) || NAMED_TARGETS.has(a.target) || MAX_PHOTO_PDF_TARGETS.has(a.target)) && ['web', 'mobile', 'both'].includes(a.scope)).slice(0, 6).map((a: any) => ({ label: a.label.slice(0, 100), target: a.target, scope: a.scope })),
     puede_crear_ticket: r.puede_crear_ticket === true && r.intent === 'ticket_borrador_listo',
     requiere_escalamiento: r.requiere_escalamiento === true,
   };
